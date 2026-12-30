@@ -1,12 +1,45 @@
-# Sundial Live measurements
+# Sundial benchmarks and correctness
+
+The numbers below describe the [Live preview](../sdk/README.md) at `42805d4`.
+They measure verified CPU queries and specific process overheads. A first
+uncached taxi preview missed 10 ms at p95. Rendered 60 fps, a full Rust port
+and an end-to-end GPU win for Live remain open.
+
+## Reproduce
+
+Run from the repository root with Node 22+, npm, rustc and Python 3. The
+checked-in NYC sample is used directly. No solver service is involved.
+
+```sh
+cd sdk
+npm ci
+npm test
+npm run bench
+npm run bench:native
+```
+
+The [test suite](../sdk/test/) includes all 512 three-by-three eligibility
+graphs for autocomplete and all 4,096 three-by-four graphs for coverage.
+These enumerate eligibility patterns at small dimensions. They do not
+exhaust all costs, lock sequences or input sizes. Separate tests cover
+signed values, ties, intervals, budgets and rejected operations. Benchmark
+drivers contain assertions. A failed assertion invalidates the run.
+
+For comparisons, record the Git revision, device, OS, runtime versions, power
+mode, workload seed, sample count and warm-up. Retain raw timings, the
+correctness result and the first counterexample. Compare the same input,
+precision, output detail and allowed edits. Never divide a batch duration
+by its length and report the result as interactive p95 latency.
+
+## Measurement environment
 
 Local measurements on 2026-12-30, Apple M5 Pro arm64, Darwin 25.6.0, Node 26.15.1, TypeScript 5.9.3, rustc 1.97.1 and CPython 3.15.3. These are individual runs on one machine with normal OS caching. Latency varies between runs. They measure the specified models only.
 
-From `sdk/`, run `npm ci`, `npm test`, `npm run bench` and `npm run bench:native`. The last command requires rustc and Python 3. Results include assertions. Numbers in separate experiments can come from different runs.
+Numbers in separate experiments can come from different runs.
 
 ## Language decision
 
-**Use Rust for a future shared native engine and short-lived agent tool. Keep the TypeScript SDK as the runnable reference and in-process browser API.** The native experiment is a cost kernel. The complete, checked SDK and JSON Lines command in this milestone are TypeScript and Node.
+**Test Rust next for a short-lived agent tool. Keep TypeScript as the runnable reference and in-process browser API.** See the [language decision](../DECISIONS.md) and [M4 comparison](../PLAN.md). The native experiment is a cost kernel. The complete, checked SDK and JSON Lines command in this milestone are TypeScript and Node.
 
 [The same standby calculation](../sdk/bench/standby.mjs) prices all 66 possible single absences on the Balanced synthetic roster with at most one additional move. Each layer works back from spare workers. In these fixtures every off-diagonal move has positive extra cost, so a cheapest chain cannot revisit a worker. The diagonal base, six fixed posts and precomputed eligibility matrix are shared. Each implementation returns the cheapest additional cost per absence. All values are checked against each other and the full SDK. This omits eligibility generation, initial assignment, per-candidate plans and verification inside the timer.
 
@@ -62,3 +95,36 @@ The interval timer excludes unlocking and external spot checks. The larger alloc
 ## Browser and GPU boundary
 
 Run `npm run demo` and open `demo/gpu.html` in a WebGPU browser. The optional [hybrid experiment](../sdk/bench/gpu.mjs) builds the rank index on the CPU, searches in parallel on WebGPU, reads back allocations and verifies on CPU. The CPU methods passed their comparisons. Hardware timings remain open. The native Rust gate found no adapter in the execution sandbox. The browser test is in CI and can be run with `npm run test:browser` where Chrome is available. Simulated DOM interaction checks passed locally with canvas calls stubbed. Neither rendered frame rate nor hardware GPU speed is established by these numbers.
+
+## Original Rust and WebGPU LP solver
+
+Run from the repository root. The final two commands need a working GPU adapter.
+
+```sh
+cargo test --workspace
+cargo run -p sundial-cli --release -- transport --grid 32
+cargo test --release -p sundial-core --test gpu_matching -- --include-ignored --nocapture
+```
+
+The [LP record](STATUS.md) covers the M4 Pro transport and taxi runs, the
+default 20/32 Netlib tolerance passes and the opt-in movement-weight result
+of 30/32. Two of the latter passes still had relative objective errors of
+5.8e-2 and 1.2e-2. In the separate six-instance infeasibility test, two
+were certified and four reached the iteration limit. Keep limits in the
+denominator. Do not equate a tolerance pass with an exact discrete optimum.
+
+Use the [original writeup](writeup.md) for the million-variable experiment.
+Those measurements predate Live. The native taxi gate could not be repeated
+in the current sandbox because the adapter request failed. The default
+workspace suite skips hardware-gated tests.
+
+## Evidence still needed
+
+- Trace an actual browser from input event to presented frame. Include model setup,
+  checking, worker messages, paint and any stale or dropped frames.
+- Compare a complete Rust request with the Node command over identical fixtures.
+  Include one-edit builds, cold starts, resident use, peak memory and artifact size.
+- Test a strong native CPU solver and a production GPU solver on equivalent LPs.
+  Report device and transfer costs and use the same independent quality criteria.
+- Record first-use integrations and held-out disruptions separately from solver
+  time. The [plan](../PLAN.md) defines how each claim will be judged.

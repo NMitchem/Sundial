@@ -1,0 +1,37 @@
+# Sundial development ledger
+
+A chronological record of experiments, misses and changes of direction. Append the date, revision, question, evidence, limitation and next action. The [plan](../PLAN.md) owns open milestones. [Decisions](../DECISIONS.md) owns the reasons for taking or abandoning a path. [Benchmarks](BENCH.md) owns reproduction instructions.
+
+## 2026-07-07 · M0 · Can the GPU solve an LP we can check?
+
+`2f22953` records the first solver, parser, command and CPU reference. The lasting constraint is that a fast iteration cannot grade its own answer. Keep the [original architecture](design/architecture.md) and the [full LP history](STATUS.md) for the numerical details.
+
+## 2026-07-10 · M1 · Remove the matrix
+
+`02489b1` and `579be4f` record the matrix-free transport experiment and browser confirmation. A 32 × 32 grid on each side gives 1,048,576 flows. The native solve took about 9.4 seconds to a checked relative residual of 9.83e-5. Browser iteration time was comparable on the tested machine. This establishes the viability of portable computation for that workload.
+
+## 2026-07-14 · M2 · When can we say impossible?
+
+`f811acf` closes the human browser gate. The [certificate work](design/infeasibility-detection.md) gave the solver a way to justify infeasible and unbounded statuses. On the six-instance set, two certified and four reached the limit. Preserve the unresolved outcome.
+
+## 2026-07-19 · M3 · From transport to dispatch
+
+`bca07a3` records the [taxi demo](design/taxi-demo.md). A dispatcher needs an integral assignment. Recover one from the continuous solution and compute a dual floor to bound its cost. This distinction matters again in autocomplete, where a suggested choice needs an actual completion.
+
+## 2026-08-08 · M3 · A precision hypothesis fails
+
+The CPU f64 reference reproduced all twelve LP stalls. `1dbc804` added opt-in movement weighting. The GPU passed the tolerance on ten more Netlib instances, yet some objective errors and residual regressions remained. Keep the default unchanged. The [LP release record](STATUS.md) also records publication of the original packages.
+
+## 2026-12-30 · M3 · A question inside the application
+
+`42805d4` adds the local Live preview. Four offline applications share three discrete engines. The [guide](GUIDE.md) starts with one absence and the [coverage study](coverage.md) varies permitted disruption. A one-move policy improves coverage substantially on the Balanced fixture and leaves most Tight absences unsolved. Seek a real incident before assuming how often these repairs matter.
+
+The [first measurements](BENCH.md) show cheap verified budget edits and repeated same-rider previews. A first uncached taxi preview took 15.71 ms at p95. The Rust cost-only calculation justified a full native experiment. It left the cost of producing and checking every plan unanswered.
+
+## 2026-12-30 · M3 · Recheck the claims before planning the port
+
+Replayed the CPU and native comparison harnesses against `42805d4`. The second taxi run gave 13.84 ms p95 for the first preview across nine samples and 0.030 ms for repeated previews across 900 samples. Both runs missed 10 ms on the first preview. The Balanced cover counts repeated at 22, 61 and 66 of 66 for zero, one and two other moves.
+
+The default Rust workspace suite passed. The SDK's original 29 tests passed. A guide regression test now runs five documented requests and a price edit through the built command. The offline demo builds, but browser frame timing, real browser interaction checks in this environment, hardware WebGPU timings and unassisted integrations remain open.
+
+**Next.** Freeze the cover fixtures and tie behavior before implementing the small Rust command. In parallel, observe an outside agent using the current package and try to break its assumptions with a feasible, suboptimal roster.

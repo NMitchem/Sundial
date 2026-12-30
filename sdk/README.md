@@ -2,6 +2,8 @@
 
 Ask which choices leave a complete plan, how much a change costs, and what else has to move. This local preview ships a zero-runtime-dependency ESM library and a JSON Lines command. The command runs on Node. The Rust and Python programs in the repository are measurement references.
 
+The [agent guide](../docs/GUIDE.md) covers five executable requests, including a rejected commitment. The [design](../DESIGN.md) explains which claims the engines check.
+
 ## Run a request
 
 From the repository root with Node 22+ and npm installed, build once.
@@ -84,4 +86,4 @@ Plans retain compiled state. Results are immutable. Preview, options, repair and
 
 ## Check it
 
-`npm test` checks types, runtime contracts, exhaustive comparisons and CLI behavior. `npm run demo` generates offline `demo/index.html` and `demo/gpu.html`. `npm run test:browser` uses installed Chrome or `CHROME_BIN`. `npm run bench` runs the CPU comparisons. `npm run bench:native` also requires rustc and Python 3. See the [measurement report](../docs/live-measurements.md) and [roadmap](../docs/live-roadmap.md).
+`npm test` checks types, runtime contracts, exhaustive comparisons and CLI behavior. `npm run demo` generates offline `demo/index.html` and `demo/gpu.html`. `npm run test:browser` uses installed Chrome or `CHROME_BIN`. `npm run bench` runs the CPU comparisons. `npm run bench:native` also requires rustc and Python 3. See the [measurement report](../docs/BENCH.md) and [roadmap](../PLAN.md).

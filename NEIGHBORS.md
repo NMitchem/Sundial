@@ -1,6 +1,11 @@
-# Choosing the right baseline for interactive optimization
+# Sundial’s neighbors
 
-The SDK's bet is that a developer can ask a small typed question such as
+**The closest substitute is often a small function in the application.** Compare
+that first, then compare the strongest maintained alternative for the same job.
+The [measurements](docs/BENCH.md) identify the comparisons actually run. These
+references also include candidates for future comparisons.
+
+The SDK's bet is that an agent can ask a small typed question such as
 “which slots still permit a complete assignment?” and inspect a complete
 answer locally. Its value depends on how hard that is to implement and check
 with the alternatives below. Local solving, incremental updates and each of
@@ -24,7 +29,7 @@ probability that the input estimates are correct.
 
 - **General models.** [HiGHS in WebAssembly](https://github.com/ERGO-Code/highs-js)
   already offers persistent sparse models, bound updates and solution extraction
-  in JavaScript. The [HiGHS comparison](../sdk/bench/highs.mjs) should give
+  in JavaScript. The [HiGHS comparison](sdk/bench/highs.mjs) should give
   it the same sequence of edits, with its model kept alive. If new requirements
   fall outside the three structures above, consider a general LP or MIP model
   or [OR-Tools CP-SAT](https://developers.google.com/optimization/cp/cp_solver).
@@ -37,11 +42,11 @@ probability that the input estimates are correct.
   such as sorting marginal gains is also a meaningful CPU baseline.
 - **Throughput.** [Gurobi](https://docs.gurobi.com/projects/optimizer/en/current/features/multiscenario.html)
   supports related scenarios and [cuOpt](https://docs.nvidia.com/cuopt/user-guide/latest/convex-features.html)
-  supports GPU PDLP warm starts. The [existing WebGPU taxi result](STATUS.md)
+  supports GPU PDLP warm starts. The [existing WebGPU taxi result](docs/STATUS.md)
   measures a full solve on continuous distances. A small integer assignment
   preview has different inputs and output guarantees. Dividing those times
   would give a misleading speedup.
-- **Correctness.** [Small exhaustive checks](../sdk/test/oracle.test.mjs)
+- **Correctness.** [Small exhaustive checks](sdk/test/oracle.test.mjs)
   can expose missing options, impossible suggestions, stale locks and incorrect
   opportunity costs. For ties, compare objectives and validate each witness
   independently. Two different plans can both be optimal.
@@ -55,3 +60,29 @@ cannot establish a 60 fps interaction.
 [dabke](https://github.com/christianklotz/dabke) already expresses scheduling in TypeScript, [WaSHI](https://washi.ohtaman.dev/getting-started/runtimes) supports browser modeling, and [prima-lp](https://docs.rs/crate/prima-lp/latest) combines restarted PDHG, integer columns and a Rust engine. A TypeScript surface or portable LP implementation alone is weak differentiation.
 
 [Fivexer](https://5xer.com/features/shift-cover/) already ranks cover candidates and explains exclusions. [Timefold](https://docs.timefold.ai/field-service-routing/latest/real-time-planning/real-time-planning-pinning-visits) can preserve locked visits during replanning. The hypothesis to test is whether agents need an inexpensive local answer for **every** feasible replacement, including the cheapest full plan at a specified disruption limit. Neither the novelty of this workflow nor willingness to pay follows from public feature lists or synthetic results. Compare it against real accepted and rejected substitutions with live constraints before generalizing it to a roster product.
+
+## The comparison worth running next
+
+Take one absence and one fixed starting plan. Ask each implementation for
+every replacement under zero, one and two additional changes. Require the
+full downstream cost, a list of the changed posts and evidence that no cheaper
+allowed plan for that replacement was missed. Repeat on a published plan with
+an unrelated improving swap. Distinguish an unsupported operation from a
+timed-out solve and a proven absence of cover.
+
+| Baseline | What to give it | What to measure |
+| --- | --- | --- |
+| Direct substitution | Eligibility, wages and the current assignments | Which feasible repairs are lost when all other posts are frozen? |
+| A small handwritten search | The same displacement cap and full cost matrix | How much code, verification and time buy the same result for small caps? |
+| A persistent MIP or CP model | One variable per eligible pair, locks and an explicit cap on changes | Time through the last priced candidate, including extraction and any additional optimality checks. |
+| A scheduling product | Its supported model of the same incident, including actual rest and availability rules | What operators can act on, which edits it permits and what is guaranteed about the cost. |
+
+A preliminary market scan also flagged **Crewdoku** and **Solvice** for hands-on
+review. Test recommendation, swap and repair workflows separately, including
+Fivexer's repair tools. Public descriptions alone cannot establish a gap.
+Do not compare one product's direct suggestion with another's full replanning
+and call the difference a solver advantage.
+
+A good result for Sundial could be a thin interface over an existing solver.
+The difficult part to earn is a cheap, accurate answer to a concrete follow-up
+question with enough evidence to act on it. See the [research tests](RESEARCH.md).

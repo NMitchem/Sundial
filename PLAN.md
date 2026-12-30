@@ -1,0 +1,100 @@
+# Sundial plan
+
+**Current milestone · M3, interactive optimization.** [Run the preview](docs/GUIDE.md). The next engineering experiment is a complete native implementation of one question, `cover`. The next product experiment is to have an outside agent integrate the current package with no help.
+
+The [manifesto](MANIFESTO.md) sets the wager. This file owns scope and exit criteria. [Decisions](DECISIONS.md) records why, [research](RESEARCH.md) describes how to try to disprove it and the [ledger](docs/LEDGER.md) records what happened. Future targets below are proposed tests. Freeze workloads, thresholds and reference versions before collecting results. Keep misses in the record.
+
+## M0–M2 · Portable GPU optimization [closed]
+
+| Stage | Demonstration | Evidence and boundary |
+| --- | --- | --- |
+| M0 | Solve LPs from MPS files with restarted PDHG in WGSL. | CPU f64 reference, independent residual checks and a Netlib sweep. Report iteration limits. |
+| M1 | Transport mass between two 32 × 32 grids in a browser without materializing the constraint matrix. | 1,048,576 variables, 9.4 s to the documented 1e-4 tolerance on the recorded M4 Pro. Compare native and browser iterations separately from total time. |
+| M2 | Distribute a browser library and check evidence of infeasibility or unboundedness. | Human browser gate passed July 14. Packages published August 8, 2026. Partial certificate coverage and accuracy limits remain. |
+
+See the [LP engineering record](docs/STATUS.md). Keep the taxi demo, movement-weight experiment and open LP work there. New execution paths must preserve those APIs and verification standards.
+
+## M3 · Interactive optimization [in progress]
+
+**Question.** Can one small local library make an interaction cheap enough to build into an application?
+
+- [x] Compile ordinary typed data once. Expose the same operations through a versioned agent command with a schema, replayable examples and explicit failures.
+- [x] **Render farm.** Drag a budget shared by 4,608 frames. Check every allocation and the value of the next minute.
+- [x] **Crew finder.** Offer only choices with a complete assignment behind them. Explain a rejected choice with a shortage.
+- [x] **Film festival.** Price a screening and identify which existing commitments must be released.
+- [x] **Shift cover.** Price each feasible replacement including displaced workers. Vary the number of other posts allowed to change.
+- [x] Compare against exhaustive small instances, a direct CPU method and persistent HiGHS Wasm on matched tasks. Record the [uncached taxi miss](docs/BENCH.md).
+- [ ] Run the browser suite on real Chrome. Record hardware WebGPU and CPU results for the same allocations, including transfer and checks. Record an unavailable adapter as missing evidence.
+- [ ] Record a continuous drag and the crew selection interaction on a named 60 Hz device. Target p95 below 10 ms from edit through verified result, and at least 95% of updates presented by the next refresh during a 30-second drag. Report dropped inputs and long frames separately.
+- [ ] Give five fresh agent sessions the package and public docs. At least four should identify the right model within 30 seconds and return a correct changed plan within five minutes. Require an actual change to the example and an independently checked failure case.
+
+**Stop or narrow.** Keep performance claims specific to passing workloads. If a simple library plus a few lines matches the experience, document that recipe. If agents consistently omit a constraint, fix the modeling interface before adding more solvers. Native experiments can run while the browser and first-use checks are open.
+
+## M4 · Native Rust decision engine [next experiment]
+
+**Depends on** the M3 request format, tested examples and independent assignment fixtures. Start with one complete path from a fresh process to all checked replacement plans.
+
+1. Freeze input validation, units, tie semantics and error behavior in shared black-box cases. Include ties where a different starting plan changes which people can cover.
+2. Build a small CPU-only Rust crate and command with no dependency on `wgpu`. Implement the initial assignment, locks, bounded cover, reconstruction and checks. Expose the supported subset explicitly, reject every unsupported operation.
+3. Run the same traces through Node and native processes. Measure cold spawn, persistent requests, parsing, peak memory, output size, clean and one-edit builds. Compare identical verified outputs and keep a separate kernel measurement.
+4. Evaluate a Wasm binding behind the current TypeScript types only if the native path earns its cost. Compare bundle size, cold initialization and repeated calls including copies.
+
+**Exit.** Zero semantic discrepancies on the frozen suite. Predict at least 2× lower median fresh-process latency than Node for checked cover and no more than 10% p95 regression in resident use. Publish the build tradeoff. If only the small cost kernel wins, keep the reference implementation and stop the migration. A second production implementation needs an identified consumer.
+
+## M5 · Incremental mathematical execution [proposed]
+
+**Depends on** a checked reference path and reproducible edits. A Rust port is optional. Replay a dispatcher changing eligibility, locking posts and reversing edits across 1,000 questions. Include changes to different workers so a one-entry cache cannot win the test alone.
+
+Retain prices, paths or another justified summary. Compare against a fresh specialized solve, current previews and a warm general solver. Check each revision against a cold oracle. Track invalidation, memory growth, p95 and worst case.
+
+**Exit.** Predict at least 3× lower p95 than rebuilding the same specialized model and sub-10 ms p95 on a declared workload. Publish the result against the strongest warm alternative. Drop reuse that loses to rebuilding once verification and invalidation are counted. Any stale answer blocks that optimization.
+
+## M6 · Counterfactual optimization [proposed]
+
+**Depends on** explicit edits, a cost for each permitted change and independently checked outcomes. Start with a real published roster that can be feasible yet suboptimal. Ask which single additional qualification, release or hour would make a requested outcome possible. Preserve all rules the caller marked immutable.
+
+**Exit.** Return an executable change, a repaired plan and a bound on the price of the cheapest allowed change. Match exhaustive search on small instances and a general integer model on larger checked ones. Beat direct replacement on at least one independently supplied incident under its actual rules. If the edit costs cannot be defended, show tradeoffs in separate units. If users cannot act on the changes, stop expanding that domain.
+
+## M7 · A mathematical compiler [conditional]
+
+**Depends on** recurring model translations in outside integrations and at least two competing implementations. Demonstrate an apparently general binary model whose constraints reduce to matching. Show the reduction, solve it and map a witness back. Add a cross-cutting rule that invalidates the reduction.
+
+**Exit.** Every accepted transformation passes original-model checks and agrees with a general solver on held-out small problems. Every counterexample falls back or explicitly declines. Compare against both a handwritten model and the general solver, including compilation. Stop at explicit constructors if recognition adds no measured coverage or speed.
+
+## M8 · Adaptive hardware execution [conditional]
+
+**Depends on** equivalent verified implementations and evidence of a crossover. Sweep problem size, sparsity, update size and batch width on multiple devices. Compare scalar CPU, SIMD, GPU and hybrid paths with persistent buffers. Include a strong native solver and a production GPU baseline where the same problem and precision are supported.
+
+**Exit.** On held-out traces, predict total time within 15% of the fastest valid backend in aggregate on each device and a win over the best fixed choice. Charge calibration, transfer, readback and verification. Simulate adapter loss. If a fixed CPU policy wins, ship it. A GPU win on a throughput benchmark alone cannot select the interactive path.
+
+## M9 · Continuous optimization under uncertainty [research]
+
+**Depends on** a verified scenario model, meaningful outcome data and decisions that can wait for information. Decide whether to ask Bea about availability, reserve someone else immediately or wait. Replay arrivals in order. Charge for the question, the delay and the consequences of being wrong.
+
+**Exit.** On held-out cases beat both a fixed reserve policy and replanning at the point estimate on realized total cost, within the same hard constraints. Report uncertainty, tail losses and sensitivity to misspecified probabilities. If the ranking reverses under plausible assumptions, return conditional plans and the break-even threshold. Keep deterministic guarantees separate.
+
+## 1.0 · Trustworthy optimization for autonomous software [the wager]
+
+**Depends on** demonstrated use, stable semantics and independent evaluation. M7–M9 are optional ways to get there. A smaller system can win.
+
+1. An evaluator outside the implementation team selects at least three domains and ten unseen cases per domain. Supply all governing rules, units and goals. Hold back the instances used for scoring, the disruptions and the reference answers.
+2. Freeze a public protocol before revealing cases. Match agent versions, prompts, time, hardware, retry budget and access to docs. Compare Sundial with the best applicable conventional stack, including direct algorithms, HiGHS or CP-SAT. Randomize order and isolate sessions. Give neither side author assistance.
+3. Require each agent to model the problem, produce an initial plan, price alternatives, respond to a disruption and reject a deliberately impossible request. Independently reconstruct the original constraints and objective. Test stale plans, malformed inputs and tampered evidence.
+4. Score each case end to end. Count unsupported cases, timeouts and abstentions in the denominator. Report false guarantees separately from failures to answer. Measure first correct integration, verified update latency, objective gap, recovery, tokens, compute and total cost.
+
+**Proposed release gate.** Zero false guarantees. At least 90% of cases completed correctly in each domain. At least the baseline's overall completion rate and quality at the declared tolerances, with a 2× improvement in median time to first correct integration or total compute cost per completed case. Report both metrics and all regressions. Freeze how ties, variance and missing answers are scored before running.
+
+Publish the protocol and results even on a loss. Diagnose a miss and allow one rerun on fresh held-out cases. A second miss reopens the thesis and scope. Keep a smaller useful library if that is what the evidence supports.
+
+## Parallel paths
+
+| Path | First independent deliverable | Dependency or reason to wait |
+| --- | --- | --- |
+| A · Representation | A corpus of application requests with units, immutable rules and expected errors. | Start from the M3 protocol. Generalize only after two applications need the same translation. |
+| B · Algorithms | Cold, warm and bounded-repair traces with a cost breakdown. | A supplies semantics. Publish a rebuild baseline first. |
+| C · Verification | Independent enumerator, certificate checker and deliberately corrupt outputs. | Work from A and public contracts without sharing B's implementation. |
+| D · Execution | End-to-end Rust and Node comparison, then hardware crossover curves. | C validates output. Hardware selection needs an observed crossover. |
+| E · Intelligence | A replay that prices one missing fact and the cost of learning it. | Needs trusted scenario data. Start with explicit conditional answers. |
+| F · Adoption | First-use recordings and the first outside incident with a known resolution. | Start now. Own the independent release evaluation separately from the builders. |
+
+Use separate worktrees for overlapping changes. One owner controls the protocol fixtures during an experiment. The reviewer owns independent checks and can reject a speedup. Merge the counterexample and its regression test before attempting the next optimization. Record changes to the plan in the [ledger](docs/LEDGER.md).

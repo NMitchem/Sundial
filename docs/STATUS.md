@@ -1,6 +1,12 @@
 # Sundial — Project Status
 
-Updated 2026-12-30 · **Sundial Live** local milestone. [SDK and agent protocol](../sdk/README.md), [measurements and conditions](live-measurements.md), [bounded cover](coverage.md), and [decision log](live-roadmap.md). Separate CPU implementation. Browser rendering and hardware WebGPU measurements remain unconfirmed in this checkout. No change to published packages.
+**2026-12-30 · M3 is open.** The [project plan](../PLAN.md) tracks milestones
+across the LP solver and the new CPU-only [Live preview](GUIDE.md). See the
+[measurements](BENCH.md), [coverage experiment](coverage.md), [ledger](LEDGER.md)
+and [decision log](../DECISIONS.md). Browser rendering and hardware WebGPU
+measurements for Live remain open. The published LP packages are unchanged.
+
+This file preserves the LP engineering record and its outstanding work.
 
 LP release status as of 2026-08-08 (M2 closed 2026-07-14; taxi demo merged 2026-07-19; repo public + CI green; npm and crates.io published 2026-08-08; demo deploy and Show HN post still open)
 

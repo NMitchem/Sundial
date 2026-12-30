@@ -6,6 +6,29 @@
 [![docs.rs](https://docs.rs/sundial-core/badge.svg)](https://docs.rs/sundial-core)
 [![license: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
+**Which choices still work, what will they cost, and what else has to move?**
+
+[Try the agent guide](docs/GUIDE.md) · [Manifesto](MANIFESTO.md) · [Plan](PLAN.md) · [Design](DESIGN.md) · [Benchmarks](docs/BENCH.md)
+
+## Sundial Live · local preview
+
+A worker calls out. Moving Alex to the door costs 20 more. Someone still has
+to cover Alex's desk. Sundial finds the complete repair and prices it at 25.
+Ask again with no other moves allowed and the answer is an empty list.
+
+Run the [TypeScript SDK and JSON Lines tool](sdk/README.md) locally with Node 22+.
+
+```sh
+(cd sdk && npm ci && npm run demo && node dist/cli.js --example | node dist/cli.js)
+```
+
+Open `sdk/demo/index.html` to allocate a budget across 4,608 frames, try
+autocomplete that preserves a complete crew, repair a festival schedule or
+[price a replacement](docs/coverage.md). These examples use the CPU and work
+offline after the build.
+
+## Sundial LP · published library
+
 A linear-programming solver that runs as WebGPU compute shaders, on any GPU:
 Apple, AMD, Intel, NVIDIA. It runs natively through [`wgpu`](https://wgpu.rs),
 and it runs in a browser tab through wasm. There's no CUDA anywhere in it.
@@ -53,17 +76,9 @@ the same shape of problem as matching drivers to riders, which is what
 
 </details>
 
-## Sundial Live · local preview
-
-[The TypeScript SDK and JSON Lines tool](sdk/README.md) answer small, repeated questions about assignments, budgets and schedules. For example, if someone calls out, `plan.cover("Door", 1)` shows every replacement who can cover the door while changing at most one other post, including the full cost and required moves.
-
-```sh
-(cd sdk && npm ci && npm run demo && node dist/cli.js --example | node dist/cli.js)
-```
-
-Open `sdk/demo/index.html` for four offline examples. The SDK runs locally on the CPU. The existing WebGPU LP library, CLI and demos remain independent. [Benchmarks](docs/live-measurements.md) · [Coverage experiment](docs/coverage.md) · [Roadmap](docs/live-roadmap.md)
-
 ## Quick start
+
+These instructions cover the LP library. For Live, use the [agent guide](docs/GUIDE.md).
 
 **In a browser.** Nothing to install, and nothing leaves your machine.
 
@@ -247,3 +262,10 @@ MIT OR Apache-2.0, at your option. See [`LICENSE-MIT`](LICENSE-MIT) and
 
 Bundled third-party data carries its own provenance: the Netlib LP fixtures and
 the NYC TLC taxi extract are recorded in [`NOTICE`](NOTICE).
+
+## Project documents
+
+- [Manifesto](MANIFESTO.md) and [plan](PLAN.md) describe the wager, milestones and parallel work.
+- [Design](DESIGN.md) and [decision log](DECISIONS.md) explain the guarantees, tradeoffs and conditions for changing course.
+- [Neighbors](NEIGHBORS.md) and [research](RESEARCH.md) identify baselines and tests that could change the strategy.
+- [Ledger](docs/LEDGER.md) and [benchmarks](docs/BENCH.md) record the experiments and their limits.
