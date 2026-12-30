@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sundial Live · Allocation benchmark</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 790px; margin: 3rem auto; padding: 0 1rem; font: 16px/1.55 system-ui, sans-serif; }
+    h1 { margin: .3rem 0; line-height: 1.12; letter-spacing: -.035em; }
+    small, th, caption { font-weight: 600; }
+    button { font: inherit; padding: .5rem 1rem; margin-right: 1rem; cursor: pointer; }
+    button:disabled { cursor: wait; }
+    p, details { max-width: 74ch; }
+    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-variant-numeric: tabular-nums; }
+    th, td { border-bottom: 1px solid #8885; text-align: right; padding: .5rem .25rem; }
+    caption, th:first-child, td:first-child { text-align: left; }
+    caption { padding-bottom: .35rem; }
+    #device, #status { overflow-wrap: anywhere; }
+    @media (max-width: 500px) { body { margin-top: 1.5rem; } table { font-size: .83rem; } }
+  </style>
+</head>
+<body>
+  <small>Sundial Live / Browser benchmark</small>
+  <h1>How fast can a budget change?</h1>
+  <p>Compare the SDK’s incremental allocation with binary searches on the CPU and WebGPU.
+    Each query returns a complete, checked allocation. All times are in milliseconds.</p>
+  <button id="run" type="button">Run benchmark</button>
+  <span id="status" role="status">Keep this tab in the foreground during the run.</span>
+  <p id="device"></p>
+  <section id="results" aria-label="Timings"></section>
+  <details open>
+    <summary>What the numbers include</summary>
+    <p>Each recipient has 16 units with decreasing or equal gains. Each method gets the same
+      20 warm-up and 100 measured random budget changes. The median and 95th percentile
+      include producing the full frozen result and verifying the total and exchange bound.
+      WebGPU includes dispatch and readback. An additional comparison against every SDK
+      result runs outside the timers.</p>
+    <p>Setup excludes generating the data. Both search methods include the same CPU index
+      construction time. WebGPU adds pipeline creation and upload. Adapter and device startup
+      are listed separately. The GPU kernel is a specialized allocation experiment, separate
+      from Sundial’s general LP solver. Browser timer rounding can produce zero for fast queries.</p>
+  </details>
+  <script type="module" src="./gpu.mjs"></script>
+</body>
+</html>

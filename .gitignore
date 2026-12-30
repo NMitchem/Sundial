@@ -3,7 +3,7 @@ web/node_modules
 web/dist
 crates/sundial-core/pkg
 crates/sundial-web/pkg
-bench/
+/bench/
 /results.csv
 /report.md
 /results-*.csv
@@ -15,3 +15,10 @@ bench/
 docs/superpowers/
 docs/or-project-proposals.md
 .claude/
+
+# Local TypeScript SDK builds
+/sdk/node_modules/
+/sdk/dist/
+/sdk/demo/
+/sdk/LICENSE-APACHE
+/sdk/LICENSE-MIT

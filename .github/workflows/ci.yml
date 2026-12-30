@@ -39,3 +39,20 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+
+  live-sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:browser
+      - run: npm pack --dry-run

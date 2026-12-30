@@ -1,6 +1,8 @@
 # Sundial — Project Status
 
-Updated: 2026-08-08 (M2 closed 2026-07-14; taxi demo merged 2026-07-19; repo public + CI green; npm and crates.io published 2026-08-08; demo deploy and Show HN post still open)
+Updated 2026-12-30 · **Sundial Live** local milestone. [SDK and agent protocol](../sdk/README.md), [measurements and conditions](live-measurements.md), [bounded cover](coverage.md), and [decision log](live-roadmap.md). Separate CPU implementation. Browser rendering and hardware WebGPU measurements remain unconfirmed in this checkout. No change to published packages.
+
+LP release status as of 2026-08-08 (M2 closed 2026-07-14; taxi demo merged 2026-07-19; repo public + CI green; npm and crates.io published 2026-08-08; demo deploy and Show HN post still open)
 
 ## Milestones
 

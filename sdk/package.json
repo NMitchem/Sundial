@@ -1,0 +1,39 @@
+{
+  "name": "sundial-live",
+  "version": "0.1.0-dev.0",
+  "description": "Local, verified optimization for interactive applications",
+  "type": "module",
+  "license": "MIT OR Apache-2.0",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE-APACHE",
+    "LICENSE-MIT"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc && node scripts.mjs",
+    "demo": "npm run build && node examples/build.mjs",
+    "check": "tsc --noEmit -p tsconfig.examples.json",
+    "test": "npm run build && npm run check && node --test test/*.test.mjs",
+    "bench": "npm run build && node bench/live.mjs && node bench/highs.mjs && node bench/taxi.mjs && node bench/cover.mjs",
+    "prepack": "npm run build",
+    "bench:native": "npm run build && node bench/standby.mjs && node bench/runtime.mjs",
+    "test:browser": "npm run demo && node test/browser.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "highs": "1.16.1",
+    "typescript": "5.9.3",
+    "playwright-core": "1.64.0"
+  },
+  "bin": {
+    "sundial-live": "dist/cli.js"
+  }
+}

@@ -53,6 +53,16 @@ the same shape of problem as matching drivers to riders, which is what
 
 </details>
 
+## Sundial Live · local preview
+
+[The TypeScript SDK and JSON Lines tool](sdk/README.md) answer small, repeated questions about assignments, budgets and schedules. For example, if someone calls out, `plan.cover("Door", 1)` shows every replacement who can cover the door while changing at most one other post, including the full cost and required moves.
+
+```sh
+(cd sdk && npm ci && npm run demo && node dist/cli.js --example | node dist/cli.js)
+```
+
+Open `sdk/demo/index.html` for four offline examples. The SDK runs locally on the CPU. The existing WebGPU LP library, CLI and demos remain independent. [Benchmarks](docs/live-measurements.md) · [Coverage experiment](docs/coverage.md) · [Roadmap](docs/live-roadmap.md)
+
 ## Quick start
 
 **In a browser.** Nothing to install, and nothing leaves your machine.
