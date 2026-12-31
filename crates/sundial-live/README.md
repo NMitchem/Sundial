@@ -31,6 +31,7 @@ in the caller. This experiment has no resource quota.
 | Operation | Fields | Effect |
 | --- | --- | --- |
 | `solve` | — | Return a verified optimum or a set of tasks with too few eligible slots. |
+| `certificate` | — | Export the checked plan with dual prices or a verified shortage. Full detail required. |
 | `preview` | `task`, `slot` | Replace this task's lock hypothetically and return a plan or conflict. |
 | `lock` | `task`, `slot` | Commit the choice for later queries on this line. |
 | `unlock` | `task` | Remove that lock and optimize again. |
@@ -39,7 +40,7 @@ in the caller. This experiment has no resource quota.
 
 The whole line succeeds or fails. A failed lock returns `INFEASIBLE_LOCK`
 with the failing query index and a conflict. Unsupported operations such
-as `options`, other models, unknown fields and invalid costs are rejected.
+as `options`, `prices`, `setCost`, `fork` and `use`, other models, unknown fields and invalid costs are rejected.
 The command supports `--example`. The Node command's `--schema` describes
 a wider interface. Error message wording can differ between implementations.
 Exit codes are 0 for success, 1 after any failed line and 2 for invalid
@@ -61,8 +62,9 @@ The [bounded repair argument](../../DESIGN.md#bounded-cover) requires an
 optimal starting assignment. Each returned replacement minimizes total
 cost and then the number of other changes. The checker verifies lower
 bounds on all allowed transitions and reconstructs each complete witness
-even when `summary` omits pairs. Internal checks do not export a portable
-certificate. Arbitrary published rosters, multi-day rules and multiple
+even when `summary` omits pairs. A separate `certificate` query exports proof of the
+current assignment. Use the [standalone checker](../../docs/GUIDE.md#verify-an-answer)
+with the original matrix and trusted locks. Cover price labels stay internal. Arbitrary published rosters, multi-day rules and multiple
 simultaneous absences remain outside the model.
 
 ## Reproduce the checks and timings
@@ -80,9 +82,10 @@ injective completion across all 4,096 three-by-four eligibility graphs.
 The [cross-runtime driver](../../sdk/bench/native-cover.mjs) compares
 parsed replies on 512 fixed-seed lines with ties, signed costs, locks,
 previews, cover and rejected commitments. All 371 successful replies
-and 141 rejected locks agreed on the development run.
+and 141 rejected locks agreed on the development run. The driver also verifies
+512 native assignment certificates with the standalone TypeScript checker.
 
-Local run on 2026-12-31, Apple M5 Pro arm64, Rust 1.97.1 in release mode
+Historical run before certificate export on 2026-12-31, Apple M5 Pro arm64, Rust 1.97.1 in release mode
 and Node 26.15.1 with the SDK built from `9c5f2cf`. Times in milliseconds
 are p50 / p95. The Balanced case locks six of 72 posts, solves over 78
 workers and asks for all replacements at post 1 with at most two other moves.

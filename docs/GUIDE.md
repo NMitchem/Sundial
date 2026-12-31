@@ -16,7 +16,7 @@ The original cost is **190**. Nobody can cover the door directly. With one other
 ## Pick the boundary
 
 - **For an agent**, inspect `node dist/cli.js --schema`. Send one JSON object per line to `node dist/cli.js`. Keep a process open for repeated requests. Group related queries in one request to reuse the model and locks.
-- **For a browser or Node application**, import from `sundial-live`. See the [TypeScript API and local installation](../sdk/README.md). Run `npm run demo` in `sdk/` and open `sdk/demo/index.html` for four offline applications.
+- **For a browser or Node application**, import from `sundial-live`. See the [TypeScript API and local installation](../sdk/README.md). Run `npm run demo` in `sdk/` and open `sdk/demo/index.html` for five offline applications.
 - **For continuous linear programming**, use the separate [Rust or WebGPU library](../README.md#quick-start). Its accuracy and termination rules differ from these discrete examples.
 
 The examples below are complete input lines. From `sdk/`, start `node dist/cli.js`, paste one line and press Enter. Read one reply. End input with Ctrl-D on macOS or Linux. The [guide test](../sdk/test/guide.test.mjs) runs the same cases.
@@ -72,6 +72,50 @@ Bea cannot work the door. Try to commit that assignment, then solve.
 ```
 
 Expect `ok` equal to `false`, `error.code` equal to `INFEASIBLE_LOCK` and `error.queryIndex` equal to 0. The solve never runs. A later input line still works. The process exits with code 1 after any failed request, 2 for invalid arguments and 0 after successful requests.
+
+## Branch without changing the original
+
+In the Node CLI, a line starts on `main`. Use these queries with the Door and Desk model from section 1.
+
+```jsonc
+[
+  {"op":"fork","name":"trial"},
+  {"op":"setCost","task":"Door","slot":"Jo","cost":null},
+  {"op":"prices","task":"Door"},
+  {"op":"preview","task":"Door","slot":"Alex"},
+  {"op":"use","name":"main"},
+  {"op":"solve"}
+]
+```
+
+The trial gives one price of 215 and the preview shows Bea at the desk. The original stays at 190. A forbidden pairing removes that edge only. Here Jo was already ineligible for Desk. An impossible cost edit aborts the entire line with `INFEASIBLE_EDIT`. For interactive applications, the TypeScript `fork()` returns another plan and `setCost` rolls back failed edits.
+
+Allocation branches support `valueAt(budget)` for the best value without the amounts and `minBudget(target)` for the least spend that reaches a value. Negative marginal gains can make spending more counterproductive. Check for `null` when the target is unreachable.
+
+## Verify an answer
+
+Keep your own trusted model and commitments. Both the Node and [native Rust commands](../crates/sundial-live/README.md) accept `{"op":"certificate"}` for the current assignment in full detail. To check the reply independently, run this example as an ES module in `sdk/` after building.
+
+```js
+import { execFileSync } from "node:child_process";
+import { verifyAssignment } from "sundial-live/verify";
+
+const model = {
+  kind: "assignment", tasks: ["Door", "Desk"], slots: ["Jo", "Alex", "Bea"],
+  costs: [[100,120,null],[null,90,95]],
+};
+const queries = [{ op: "lock", task: "Door", slot: "Alex" }, { op: "certificate" }];
+const input = JSON.stringify({ version: 1, model, queries }) + "\n";
+const reply = JSON.parse(execFileSync(process.execPath, ["dist/cli.js"], { input }));
+if (!reply.ok || !verifyAssignment(model, [["Door", "Alex"]], reply.results[1])) {
+  throw new Error("Unverified assignment");
+}
+console.log(reply.results[1].status, reply.results[1].cost); // optimal 215
+```
+
+A valid certificate can also establish infeasibility. Inspect the status and the structured conflict. A verifier checks the claim against the supplied inputs. The host must separately establish freshness, authenticity and whether those inputs capture the actual rules. A certificate for the current assignment leaves completeness of a replacement list unproved.
+
+Run `node bench/dialogue.mjs` to replay five successive refusals and check 15 alternative commitments. The [repair experiment](repair.md) handles a different starting point, an explicitly supplied roster that can be suboptimal.
 
 ## Before using an answer
 

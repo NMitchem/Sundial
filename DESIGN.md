@@ -2,7 +2,7 @@
 
 **Implemented today.** The [Live preview](sdk/README.md) contains three discrete engines in TypeScript. The [Rust LP solver](docs/design/architecture.md) supports sparse and matrix-free linear programs on native and browser GPUs. Each has its own entry point and accuracy contract. Live does no automatic dispatch to the LP solver.
 
-**Proposed next.** Make one family of questions portable across runtimes. Give a verifier enough information to check a particular answer for a particular revision. Introduce a general representation only when the same rules repeatedly appear in different applications.
+**Portable today.** A [CPU-only Rust command](crates/sundial-live/README.md) implements the assignment and bounded-cover subset. Both it and the SDK export proofs for individual assignment optima and shortages. The caller supplies the trusted model and active locks to a [standalone verifier](sdk/src/verify.ts).
 
 ## 1. A problem, a commitment and a question
 
@@ -26,7 +26,7 @@ These are related questions with different proof obligations. A range need not b
 
 ## 2. What persists today
 
-The TypeScript constructor snapshots inputs, validates safe integer arithmetic and prepares reusable structure. Never mutate a returned plan to request a change. Keep the object alive. Locks persist until changed, unlocked or cleared. Previews can populate a cache without changing commitments. Changing costs, gains or activity endpoints currently requires a new model.
+The TypeScript constructor snapshots inputs, validates safe integer arithmetic and prepares reusable structure. Never mutate a returned plan to request a change. Keep the object alive. Locks persist until changed, unlocked or cleared. Previews can populate a cache without changing commitments. A new edge cost or eligibility can be committed with `setCost`. Changing the set of IDs, allocation gains or activity endpoints requires a new model. Assignment and allocation `fork()` calls share read-only state. Writes copy affected rows or move a branch's own budget cursor. The Node command names these branches within a line.
 
 The [command](sdk/cli.mjs) accepts one versioned JSON object per line. Within a line queries execute in order over one model. A failed lock aborts the line. A later line starts fresh, even in the same process. A long-lived process saves startup. Batching within a line also saves compilation. A summary saves output bytes while the engine still checks results.
 
@@ -39,6 +39,14 @@ There is no shared server state, durable transaction, cross-line model handle or
 [Minimum-cost matching](sdk/src/assignment.ts) stores a chosen slot per task, the inverse ownership map and row and column prices. Given a task, release its current choice hypothetically. An alternative can displace a chain of other owners. Shortest paths price the completions together. Repeated previews for the same task can reuse this calculation.
 
 Check eligibility, locks, distinctness and the objective. For a minimum-cost rectangular assignment, row prices `u` and nonpositive column prices `v` satisfying `u[i] + v[j] ≤ cost[i,j]` on every allowed edge give a lower bound `Σu + Σv`. A feasible assignment attaining the bound is optimal. A set of tasks with fewer eligible neighbors than tasks proves a shortage. Listing complete assignments for `p` choices and `n` tasks can itself cost `O(pn)`.
+
+### Reusing evidence between revisions
+
+An assignment edit replaces one row by copying it and the outer row index. The current matching, prices and locks are immutable. A change to an unused edge can leave the primal plan intact. Check that edge against the old dual. If it passes, the same proof still applies even if its alternatives have changed. Invalidate cached options after every accepted edit.
+
+When a chosen edge gets cheaper, reduce its row price by the same amount. If the edge disappears or an inequality breaks, temporarily release that row. All other rows retain valid prices. A reverse shortest-path search finds the cheapest allowed completion or a shortage. Check the resulting witness before committing. A failed edit restores the original row and cached answers. An initially infeasible graph has no matching to reuse, so the engine retries a fresh solve.
+
+For `prices(task)` the engine checks tight successor edges to the released slot and rejects cycles. Each reachable candidate admits a path attaining its quoted bound. The occupied slots outside the reachable set have no admissible exit, so using one for this task would leave too few slots for their owners. The caller can materialize just the selected plan with `preview`. An edit invalidates the prepared paths even when the original optimum survives.
 
 ### Bounded cover
 
@@ -63,6 +71,8 @@ For recipient `i` taking `a[i]` units, the value is the sum of its first `a[i]` 
 
 The [engine](sdk/src/allocation.ts) moves a cursor over that prefix. Check bounds, the exact total, the objective and whether any removable unit could be exchanged for a better available one. This costs a scan of recipients even for a one-unit edit. Increasing returns or a second resource invalidate this proof.
 
+The optional `valueAt` index checks every increment against each recipient's next available unit and verifies global order. It stores the cumulative objective for each feasible spend. `minBudget` binary-searches the increasing prefix up to the first maximum. This handles mandatory losses, a plateau and a declining tail. These queries share an index across branches without constructing amount vectors.
+
 ### Scheduling
 
 [Weighted interval scheduling](sdk/src/schedule.ts) uses half-open intervals on one resource. Account for locked activities and exclude conflicting choices. Forward and backward values bound admissible paths on the ordered endpoints. Forcing an available activity combines the best prefix, that activity and the best suffix with the required value. Check the path inequalities, realized score and nonoverlap. A repair releases precisely the locks overlapping the proposed activity. Pricing a second room is a different problem.
@@ -71,7 +81,7 @@ The [engine](sdk/src/allocation.ts) moves a cursor over that prefix. Check bound
 
 The existing path uses restarted PDHG on f32 GPU iterates. [CPU f64 residual checks](crates/sundial-core/src/kkt.rs) measure relative primal, dual and gap criteria on the returned point. [Ray checks](crates/sundial-core/src/farkas.rs) guard infeasibility and unboundedness claims. An iteration limit leaves the question open. Passing a relative tolerance does not imply a corresponding relative error in the objective. A fractional relaxation alone cannot certify that a whole person can fill a post.
 
-## 4. Proposed persistent execution
+## 4. Proposed asynchronous revision protocol
 
 Keep the local in-process path. Introduce explicit revision identity only once the caller can edit structure or run work asynchronously. The model, active locks, chosen anchor and units together determine the meaning of an answer.
 
@@ -83,11 +93,11 @@ Keep the local in-process path. Introduce explicit revision identity only once t
 
 Stress this with edits that cancel out, reversals, rejected locks, out-of-order completions, corrupted caches and device loss. Cap cache space and compare against recompiling after every edit.
 
-## 5. Proposed machine boundary
+## 5. Machine boundary
 
-Start native work with the [v1 requests](docs/GUIDE.md) and a CPU-only Rust crate. Keep IDs and integer units stable across JSON, Rust, JavaScript and Wasm. Use checked arithmetic and reject unsupported ranges before solving. A larger Rust integer range cannot silently change the meaning of a v1 request. Keep the TypeScript surface usable without a background process. Use Python for independent experiments and solver comparisons.
+Both runtimes accept [v1 requests](docs/GUIDE.md) within the documented native subset. Keep IDs and integer units stable across JSON, Rust, JavaScript and Wasm. Use checked arithmetic and reject unsupported ranges before solving. A larger Rust integer range cannot silently change the meaning of a v1 request. Keep the TypeScript surface usable without a background process. Use Python for independent experiments and solver comparisons.
 
-A future portable evidence format should bind each answer to the model revision, requested change, original units, witness, objective, quality bound and any tolerance. A small independent verifier should accept the evidence without invoking the optimizer. Today `verified: true` records checks inside the SDK. The JSON reply does not export the full dual prices or proof labels.
+The `certificate` query returns assignment pairs and dual prices in input order, or a shortage. The independent verifier uses BigInt to check every allowed inequality, the total cost and the lower bound. On a shortage it reconstructs the neighbor set. The `verified` field alone is insufficient. The caller must provide the correct revision. A proof can remain valid under multiple revisions, and says nothing about who supplied it. Portable proofs for whole candidate lists, bounded repairs and approximate results remain open.
 
 If a future backend can time out, distinguish a feasible incumbent with a bound, a proved optimum, certified infeasibility, an unsupported request and an unresolved search. A partial candidate list must carry a completeness flag. Keep those semantics out of the existing v1 contract until implemented and tested.
 

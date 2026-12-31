@@ -22,10 +22,17 @@ Run the [TypeScript SDK and JSON Lines tool](sdk/README.md) locally with Node 22
 (cd sdk && npm ci && npm run demo && node dist/cli.js --example | node dist/cli.js)
 ```
 
-Open `sdk/demo/index.html` to allocate a budget across 4,608 frames, try
+Open `sdk/demo/index.html` and choose **Dispatch** to compare 256 courier bids across 192 routes.
+The lowest bid saves $5 on one route and costs $14 more across the fleet.
+Lock it, withdraw a qualification and undo the branch.
+
+You can also allocate a budget across 4,608 frames, try
 autocomplete that preserves a complete crew, repair a festival schedule or
 [price a replacement](docs/coverage.md). These examples use the CPU and work
 offline after the build.
+
+For a short-lived agent tool, try the [native Rust assignment subset](crates/sundial-live/README.md).
+Both runtimes can export an assignment certificate for a [standalone check](docs/GUIDE.md#verify-an-answer).
 
 ## Sundial LP · published library
 

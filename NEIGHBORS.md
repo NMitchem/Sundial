@@ -59,13 +59,43 @@ cannot establish a 60 fps interaction.
 
 [dabke](https://github.com/christianklotz/dabke) already expresses scheduling in TypeScript, [WaSHI](https://washi.ohtaman.dev/getting-started/runtimes) supports browser modeling, and [prima-lp](https://docs.rs/crate/prima-lp/latest) combines restarted PDHG, integer columns and a Rust engine. A TypeScript surface or portable LP implementation alone is weak differentiation.
 
-[Timefold](https://docs.timefold.ai/timefold-solver/latest/responding-to-change/recommendation-api) is the closest neighbor we have read. Its recommendation API ranks employees for an open shift and reports the score change for each. The docs describe a greedy fit and do not mention moving other people or capping disruption. The solver feature requires the Enterprise edition, and the [shift scheduling model](https://docs.timefold.ai/employee-shift-scheduling/latest/recommendations) offers it through a hosted API. Timefold can also [preserve locked visits](https://docs.timefold.ai/field-service-routing/latest/real-time-planning/real-time-planning-pinning-visits) during replanning.
+[Timefold](https://docs.timefold.ai/timefold-solver/latest/responding-to-change/recommendation-api) is a close product comparison for ranked recommendations. Its recommendation API ranks employees for an open shift and reports the score change for each. The docs describe a greedy fit and do not mention moving other people or capping disruption. The solver feature requires the Enterprise edition, and the [shift scheduling model](https://docs.timefold.ai/employee-shift-scheduling/latest/recommendations) offers it through a hosted API. Timefold can also [preserve locked visits](https://docs.timefold.ai/field-service-routing/latest/real-time-planning/real-time-planning-pinning-visits) during replanning.
 
 [Fivexer](https://5xer.com/features/shift-cover/) ranks cover candidates, lists the rule behind each exclusion and promises that "unaffected shifts are never touched". That promise is a direct challenge to chained repairs. Dispatchers may prefer an uncovered post to a second disrupted person, so ask them before expanding `cover`.
 
 Repairing a disrupted roster is an established research problem. [Wickert, Smet and Vanden Berghe](https://www.econbiz.de/Record/the-nurse-rerostering-problem-strategies-for-reconstructing-disrupted-schedules/10011991234) study nurse rerostering on adapted competition instances and rosters from a Lisbon hospital. We have read only the listing. Check whether the instances are public before planning around them.
 
 The hypothesis to test is whether agents need an inexpensive local answer for **every** feasible replacement, including the cheapest full plan at a specified disruption limit. Neither the novelty of this workflow nor willingness to pay follows from public feature lists or synthetic results. Compare it against real accepted and rejected substitutions with live constraints before generalizing it to a roster product.
+
+## Published roster repair
+
+[Exp_NR_Repair](https://github.com/MadBezoui/Exp_NR_Repair) is the closest
+research comparison we have found for M6. It starts from an existing roster,
+keeps a whole-horizon model available for successive refusals and proposed
+substitutions, and examines why individual changes are needed. Its
+[implementation](https://github.com/MadBezoui/Exp_NR_Repair/blob/main/code/duality/repair.py)
+can use integer search when the linear relaxation returns a fractional
+answer. Distinguish a price established by adding up rule multipliers, an
+optimum established by search, an unresolved case and a feasible incumbent.
+
+The [duality experiments](https://github.com/MadBezoui/Exp_NR_Repair/tree/main/code/duality)
+give us three concrete tests to borrow. Price a sequence of refusals and
+proposals on the retained model. Verify a proof outside the solver. Remove
+each cited commitment to test whether the explanation needs it. The last
+test shows necessity within that set. A shortest explanation among all
+possible sets would require a separate argument.
+
+The repository describes 120 Wickert cases in Family B and 68 Lisbon cases
+in Family C. It directs readers to obtain the source instances separately.
+We read the documentation and repair implementation. We have not reproduced
+its campaign or imported any of its data. Our [five-refusal replay](sdk/bench/dialogue.mjs)
+is an original single-wave assignment. It lacks their multi-day rules and
+optimizes the total assignment cost under explicit restrictions.
+
+Use their method as a baseline wherever the same commitments, allowed moves,
+objective and evidence can be represented. Count model setup, proof size,
+checking, every follow-up and unanswered requests. A claim about the
+usefulness of a cross-domain SDK still requires outside integrations.
 
 ## Agent access
 

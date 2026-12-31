@@ -43,6 +43,7 @@ See the [LP engineering record](docs/STATUS.md). Keep the taxi demo, movement-we
 - [x] **Render farm.** Drag a budget shared by 4,608 frames. Check every allocation and the value of the next minute.
 - [x] **Crew finder.** Offer only choices with a complete assignment behind them. Explain a rejected choice with a shortage.
 - [x] **Film festival.** Price a screening and identify which existing commitments must be released.
+- [x] **Dispatch.** Price all 256 bids at full fleet cost, inspect one witness and explore alternate commitments without losing the original.
 - [x] **Shift cover.** Price each feasible replacement including displaced workers. Vary the number of other posts allowed to change.
 - [x] Compare against exhaustive small instances, a direct CPU method and persistent HiGHS Wasm on matched tasks. Record the [uncached taxi miss](docs/BENCH.md).
 - [ ] Run the browser suite on real Chrome. Record hardware WebGPU and CPU results for the same allocations, including transfer and checks. Record an unavailable adapter as missing evidence.
@@ -51,7 +52,9 @@ See the [LP engineering record](docs/STATUS.md). Keep the taxi demo, movement-we
 
 **Stop or narrow.** Keep performance claims specific to passing workloads. If a simple library plus a few lines matches the experience, document that recipe. If agents consistently omit a constraint, fix the modeling interface before adding more solvers. Native experiments can run while the browser and first-use checks are open.
 
-## M4 · Native Rust decision engine [next experiment]
+## M4 · Native Rust decision engine [preview]
+
+**2026-12-31.** The [native subset](crates/sundial-live/README.md) handles complete cover requests. Cross-runtime checks agreed on 512 lines and the separate verifier accepted 512 native certificates. The [local measurements](docs/BENCH.md#persistent-edits) clear the latency thresholds for one synthetic request. Test a real short-lived host before extending the port. Measure a Wasm binding only if the increased footprint serves a concrete consumer.
 
 **Depends on** the M3 request format, tested examples and independent assignment fixtures. Start with one complete path from a fresh process to all checked replacement plans.
 
@@ -64,7 +67,7 @@ See the [LP engineering record](docs/STATUS.md). Keep the taxi demo, movement-we
 
 ## M5 · Incremental mathematical execution [central experiment]
 
-**Depends on** a checked reference path and reproducible edits. A Rust port is optional. Replay the [mixed assignment trace](docs/BENCH.md#one-thousand-related-decisions). Split ordinary lock changes from edits to eligibility. The first implementation recompiles and restores locks on the latter. Test whether selectively repairing the matching and its bound can beat a fresh solve on those edits.
+**Depends on** a checked reference path and reproducible edits. A Rust port is optional. Replay the [mixed assignment trace](docs/BENCH.md#one-thousand-related-decisions). Split ordinary lock changes from edits to eligibility. The SDK now updates a single pairing while preserving locks. On the [December 31 replay](docs/BENCH.md#persistent-edits), the 48 × 64 trace improved by 2.28× over rebuilding at p95. That misses the proposed 3× target. The larger 192 × 256 variant reached 3.14×. Both are development workloads. Next, measure a held-out application trace with the same guarantees, including failed edits and time to the first useful answer.
 
 Retain prices, paths or another justified summary. Compare against a fresh specialized solve, current previews and a warm general solver. Check each revision against a cold oracle. Track invalidation, memory growth, p95 and worst case.
 
@@ -72,7 +75,7 @@ Retain prices, paths or another justified summary. Compare against a fresh speci
 
 ## M6 · Counterfactual optimization [research alongside M4]
 
-**Start now.** Build the [small repair oracle](RESEARCH.md#repair-beyond-an-optimal-anchor) independently of the Rust port. Compare zero, one and two permitted moves. Ask dispatchers which edits they would authorize, including cases where leaving a post open is preferable to displacing someone. Keep this separate from the narrower contract of the current `cover` operation.
+**2026-12-31.** The [small repair oracle](docs/repair.md) compares zero, one and two moves on arbitrary published assignments. An independent [refusal replay](sdk/bench/dialogue.mjs) checks five successive refusals and all 15 proposed substitutions against trusted inputs. [Exp_NR_Repair](NEIGHBORS.md#published-roster-repair) is a strong baseline for the next experiment. Ask dispatchers which edits they would authorize, including cases where leaving a post open is preferable to displacing someone. Keep this separate from the narrower contract of the current `cover` operation.
 
 **Depends on** explicit edits, a cost for each permitted change and independently checked outcomes. Start with a real published roster that can be feasible yet suboptimal. Ask which single additional qualification, release or hour would make a requested outcome possible. Preserve all rules the caller marked immutable.
 

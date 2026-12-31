@@ -71,3 +71,28 @@ There are no comparative Haskell, C++ or Zig measurements here. Avoid maintainin
 **Proposed integration experiment.** A Charpente application could persist a roster revision and conditionally apply the chosen repair. A replay test could inject a competing edit between preview and commit. Retrace could help investigate an unexpected execution on a supported machine. Sundial supplies the mathematical question and independently checkable outcome. A recorded execution alone cannot establish that a cheaper feasible plan was impossible.
 
 **Reopen** when a real cross-project incident needs this workflow. Today the package depends on neither sibling. Start with a saved request, answer and revision before building an adapter.
+
+## 9. Keep the price menu separate from the selected plan
+
+**Adopted 2026-12-31.** Offer all feasible costs through `prices` and materialize
+one full witness with `preview` on the same revision. Keep `options` for callers
+that actually consume every plan. On the [NYC sample](docs/BENCH.md#persistent-edits),
+this split put the median of five p95 measurements below 10 ms for 1,152 prices
+and one plan. Constructing every witness took longer than a frame.
+
+**Reopen** if outside callers regularly request most witnesses, if a separate
+verification pass dominates delivery, or if repeated edits invalidate prices
+before selection. A price belongs to the branch and revision that produced it.
+
+## 10. Check portable claims against the caller's inputs
+
+**Adopted 2026-12-31.** The [repair comparison](NEIGHBORS.md#published-roster-repair)
+reinforced the need to distinguish a feasible plan, a bound, an explanation
+and proof that every alternative was considered. Export a witness and dual
+prices for an assignment, or a shortage. A [small standalone checker](sdk/src/verify.ts)
+uses integer arithmetic and the caller's model and locks. Keep provenance,
+revision identity and authorization in the host.
+
+**Reopen** the format before expanding to repair lists or programs with
+additional integer constraints. Require explicit evidence for any omitted
+choice. A single assignment certificate cannot establish that broader claim.
