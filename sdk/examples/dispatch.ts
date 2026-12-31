@@ -1,4 +1,4 @@
-import { assignment, type AssignmentPrice } from "sundial-live";
+import { assignment, type AssignmentPrice, type AssignmentResult } from "sundial-live";
 
 const code = `import { assignment } from "sundial-live";
 
@@ -92,25 +92,31 @@ export function dispatch(root: HTMLElement) {
   const selected = () => prices[Number(rank.value)];
   const bid = (s: string) => bids[route.selectedIndex][slots.indexOf(s)];
 
-  function preview() {
-    const task = route.value, offer = selected(), base = plan.solve();
-    const next = plan.preview(task, offer.slot);
-    if (next.status !== "optimal" || base.status !== "optimal" || next.cost !== offer.cost)
-      throw Error("Dispatch preview does not match the quoted price");
-    const direct = bid(offer.slot) - base.pairs[route.selectedIndex].cost;
-    const changes = next.pairs.filter((p, i) => p.slot !== base.pairs[i].slot);
+  function impact(base: AssignmentResult, next: AssignmentResult, unchanged: string) {
+    if (next.status !== "optimal" || base.status !== "optimal") throw Error("Dispatch needs two complete plans");
+    const task = route.value, i = route.selectedIndex, extra = next.cost - base.cost;
+    const direct = next.pairs[i].cost - base.pairs[i].cost;
+    const changes = next.pairs.filter((p, k) => p.slot !== base.pairs[k].slot);
     const others = changes.filter((p) => p.task !== task).length;
-    get("total").textContent = delta(offer.extraCost);
-    get("total").classList.toggle("green", offer.extraCost <= 0);
+    get("total").textContent = delta(extra);
+    get("total").classList.toggle("green", extra <= 0);
     get("budget").textContent = usd(base.cost) + " → " + usd(next.cost) + " for all routes";
     get("local").textContent = task + " alone";
     get("direct").textContent = delta(direct);
     get("others").textContent = others + (others === 1 ? " other route" : " other routes") + " changed";
-    get("indirect").textContent = delta(offer.extraCost - direct);
+    get("indirect").textContent = delta(extra - direct);
     get("moves").innerHTML = changes.map((p) => {
       const old = base.pairs[tasks.indexOf(p.task)];
       return `<div class="row"><span>${p.task}</span><span>${old.slot} → ${p.slot}</span><strong>${delta(p.cost - old.cost)}</strong></div>`;
-    }).join("") || "The current plan already uses this courier.";
+    }).join("") || unchanged;
+  }
+
+  function preview() {
+    const task = route.value, offer = selected(), next = plan.preview(task, offer.slot);
+    if (next.status !== "optimal" || next.cost !== offer.cost)
+      throw Error("Dispatch preview does not match the quoted price");
+    impact(plan.solve(), next, "The current plan already uses this courier.");
+    get("status").textContent = "";
     get("offer").innerHTML = `<span>${offer.slot} · ${usd(bid(offer.slot))}</span><small>Fleet ${delta(offer.extraCost)}</small>`;
     get("position").textContent = "Bid " + (Number(rank.value) + 1) + " of " + prices.length;
     get("cursor").style.left = (100 * (Number(rank.value) + 0.5) / prices.length) + "%";
@@ -128,7 +134,6 @@ export function dispatch(root: HTMLElement) {
     undo.disabled = !history.length;
     get("count").textContent = prices.length + (prices.length === 1 ? " feasible bid" : " feasible bids");
     get("locks").textContent = locks.size + " locked";
-    get("status").textContent = message;
     const lo = Math.min(0, ...prices.map((p) => p.extraCost));
     const hi = Math.max(0, ...prices.map((p) => p.extraCost));
     get("scale").innerHTML = `<span>${delta(hi)}</span><span>${delta(lo)}</span>`;
@@ -139,6 +144,7 @@ export function dispatch(root: HTMLElement) {
       return `<rect x="${i * width}" y="${zero - Math.max(0, h)}" width="${width - 1}" height="${Math.max(2, Math.abs(h))}" fill="${h > 0 ? "#adceca" : "#64e2a7"}"/>`;
     }).join("") + `<path d="M0 ${zero}H1024" stroke="#fff" opacity=".6"/>`;
     preview();
+    get("status").textContent = message;
   }
 
   function commit(drop: boolean) {
@@ -150,10 +156,12 @@ export function dispatch(root: HTMLElement) {
       get("status").textContent = result.reason + " No change made.";
       return;
     }
+    const before = plan.solve();
     history.push({ plan, task, slot });
     plan = branch;
-    update(slot, drop ? slot + " can no longer take " + task + "." :
+    update(result.pairs[route.selectedIndex].slot, drop ? slot + " can no longer take " + task + "." :
       release ? task + " released." : slot + " locked to " + task + ".");
+    impact(before, result, "No route changed.");
   }
 
   function select(index: number) {
