@@ -62,3 +62,19 @@ Compare a retained general solver on the same objective, rules and evidence
 requirements. Record live memory, failed updates and latency through
 verification. An outside integration and a real operational budget remain
 the most important missing evidence.
+
+## 2026-12-31 · M5 · Find a workload where the baseline is slow
+
+The synthetic traces finish in milliseconds under every method, so they
+cannot show that reuse makes anything newly practical. The published results
+of [Exp_NR_Repair](../NEIGHBORS.md#published-roster-repair) take 1.9 to 5.6
+seconds at p95 to bound the cost of involving every nurse, on its Family A
+wards of 60 or more. The Lisbon instances are public without a stated
+licence. The same question takes 214 ms at p95 on the 32-nurse unit there.
+We read the results and have not rerun them.
+
+A replay of three runs per size at `04027c2` put Live 2.26× ahead of
+rebuilding at p95 on the original trace and 3.02× on the larger one.
+
+**Next.** Ask someone who runs a roster what delay they would accept. Then
+encode the multi-day rules for one Lisbon case and compare every answer.

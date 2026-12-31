@@ -63,7 +63,7 @@ cannot establish a 60 fps interaction.
 
 [Fivexer](https://5xer.com/features/shift-cover/) ranks cover candidates, lists the rule behind each exclusion and promises that "unaffected shifts are never touched". That promise is a direct challenge to chained repairs. Dispatchers may prefer an uncovered post to a second disrupted person, so ask them before expanding `cover`.
 
-Repairing a disrupted roster is an established research problem. [Wickert, Smet and Vanden Berghe](https://www.econbiz.de/Record/the-nurse-rerostering-problem-strategies-for-reconstructing-disrupted-schedules/10011991234) study nurse rerostering on adapted competition instances and rosters from a Lisbon hospital. We have read only the listing. Check whether the instances are public before planning around them.
+Repairing a disrupted roster is an established research problem. [Wickert, Smet and Vanden Berghe](https://www.econbiz.de/Record/the-nurse-rerostering-problem-strategies-for-reconstructing-disrupted-schedules/10011991234) study nurse rerostering on adapted competition instances and rosters from a Lisbon hospital. The author hosts the [instances](https://github.com/toniwickert/thesis/tree/master/download/2017/reroster), including 68 Lisbon cases from units of 19 and 32 nurses over 28 days. The archive states no licence, and Exp_NR_Repair reports that the files contain first names. Fetch them by script, replace names with numbers and keep them out of this repository.
 
 The hypothesis to test is whether agents need an inexpensive local answer for **every** feasible replacement, including the cheapest full plan at a specified disruption limit. Neither the novelty of this workflow nor willingness to pay follows from public feature lists or synthetic results. Compare it against real accepted and rejected substitutions with live constraints before generalizing it to a roster product.
 
@@ -91,6 +91,27 @@ We read the documentation and repair implementation. We have not reproduced
 its campaign or imported any of its data. Our [five-refusal replay](sdk/bench/dialogue.mjs)
 is an original single-wave assignment. It lacks their multi-day rules and
 optimizes the total assignment cost under explicit restrictions.
+
+Their published [result table](https://github.com/MadBezoui/Exp_NR_Repair/blob/a2b44db917/results/duality/repairs.csv)
+times two questions on 28-day rosters. The first finds the cheapest repair,
+including building the model. The second starts from that repair and bounds
+from below the extra cost of changing any of each nurse's days. It does not
+return a plan for each nurse. We computed these nearest-rank p95 values from
+the table on December 31. The authors measured them on an Intel i7-14700 with
+one thread per case. The INRC-II rows are their Family A.
+
+| Rosters | Cases | Cheapest repair, p95 | Bound for every nurse, p95 |
+| --- | ---: | ---: | ---: |
+| Lisbon, 32 nurses | 36 | 26 ms | 214 ms |
+| INRC-II, 60 nurses | 106 | 1.8 s | 2.3 s |
+| INRC-II, 120 nurses | 108 | 3.9 s | 5.6 s |
+
+The last column is the closest published measurement we have found to the
+question Sundial wants to answer. Sundial also wants a plan behind each price.
+Those rosters include skills, minimum coverage, forbidden shift successions
+and limits on consecutive days and total assignments. Sundial's assignment
+model covers one wave and cannot express the rules that span days, so its
+timings cannot be set beside these.
 
 Use their method as a baseline wherever the same commitments, allowed moves,
 objective and evidence can be represented. Count model setup, proof size,
