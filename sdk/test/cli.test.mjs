@@ -81,6 +81,8 @@ test("edit branches are isolated and invalid revisions fail closed", () => {
     [fork, fork],
     [{ op: "use", name: "absence" }],
     [{ ...ban, cost: 0.5 }],
+    [{ op: "fork", name: "" }],
+    [{ op: "use", name: "" }],
   ];
   const [good, blocked, ...bad] = pipe(stories.map((queries) => ({ ...example, queries })), 1);
   assert.deepEqual(good.results[0], { branch: "absence" });
@@ -93,6 +95,7 @@ test("edit branches are isolated and invalid revisions fail closed", () => {
   assert.equal(blocked.error.queryIndex, 2);
   assert.equal(blocked.results, undefined);
   assert(bad.every((r) => !r.ok && r.error.code === "INVALID_REQUEST"));
+  assert(bad.slice(-2).every((r) => r.error.phase === "validate"));
 });
 
 test("compact budget queries preserve impossible targets and integer zero", () => {

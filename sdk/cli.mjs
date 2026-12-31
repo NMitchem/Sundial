@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { allocation, assignment, schedule } from "./index.js";
 
 const text = { type: "string" };
+const name = { ...text, minLength: 1 };
 const int = { type: "integer", minimum: Number.MIN_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER };
 const natural = { ...int, minimum: 0 };
 const list = (items) => ({ type: "array", items });
@@ -29,7 +30,7 @@ const story = (model, ops) =>
     },
     ["detail"],
   );
-const branches = [op("fork", { name: text }), op("use", { name: text })];
+const branches = [op("fork", { name }), op("use", { name })];
 const common = [op("solve"), op("clear"), op("locks")];
 const schema = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -142,7 +143,7 @@ function validate(rule, value, path) {
   )
     throw new RangeError(path + " expects a safe integer in range");
   if (
-    (rule.type === "string" && typeof value !== "string") ||
+    (rule.type === "string" && (typeof value !== "string" || value.length < (rule.minLength ?? 0))) ||
     (rule.type === "null" && value !== null) ||
     (rule.enum && !rule.enum.includes(value)) ||
     ("const" in rule && value !== rule.const)
@@ -216,7 +217,6 @@ function answer(line) {
     for (const [i, q] of req.queries.entries()) {
       queryIndex = i;
       if (q.op === "fork" || q.op === "use") {
-        if (!q.name) throw new TypeError("A branch needs a name");
         if (q.op === "fork") {
           if (plans.has(q.name)) throw new TypeError("Branch already exists");
           plans.set(q.name, plan.fork());
