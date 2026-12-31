@@ -24,6 +24,7 @@
     "test": "npm run build && npm run check && node --test test/*.test.mjs",
     "bench": "npm run build && node bench/live.mjs && node bench/highs.mjs && node bench/taxi.mjs && node bench/cover.mjs",
     "prepack": "npm run build",
+    "bench:branches": "npm run build && node bench/branches.mjs",
     "bench:native": "npm run build && node bench/standby.mjs && node bench/runtime.mjs",
     "test:browser": "npm run demo && node test/browser.mjs"
   },

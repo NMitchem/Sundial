@@ -68,3 +68,42 @@ test("allocation and scheduling accept data only and report failed queries", () 
   assert.deepEqual(y.results[2], []);
   assert.equal(z.error.queryIndex, 2);
 });
+
+test("edit branches are isolated and invalid revisions fail closed", () => {
+  const fork = { op: "fork", name: "absence" };
+  const ban = { op: "setCost", task: "Door", slot: "Jo", cost: null };
+  const unlock = { op: "setCost", task: "Door", slot: "Bea", cost: 101 };
+  const prices = { op: "prices", task: "Door" };
+  const main = { op: "use", name: "main" };
+  const stories = [
+    [fork, ban, prices, unlock, prices, main, prices, { op: "use", name: "absence" }, { op: "solve" }],
+    [fork, ban, { ...ban, slot: "Alex" }, prices],
+    [fork, fork],
+    [{ op: "use", name: "absence" }],
+    [{ ...ban, cost: 0.5 }],
+  ];
+  const [good, blocked, ...bad] = pipe(stories.map((queries) => ({ ...example, queries })), 1);
+  assert.deepEqual(good.results[0], { branch: "absence" });
+  assert.deepEqual(good.results[2], [{ slot: "Alex", cost: 215, extraCost: 0 }]);
+  assert.equal(good.results[4][1].extraCost, 0);
+  assert.equal(good.results[6][0].slot, "Jo");
+  assert.equal(good.results[6][0].cost, 190);
+  assert.equal(good.results[8].cost, 191);
+  assert.equal(blocked.error.code, "INFEASIBLE_EDIT");
+  assert.equal(blocked.error.queryIndex, 2);
+  assert.equal(blocked.results, undefined);
+  assert(bad.every((r) => !r.ok && r.error.code === "INVALID_REQUEST"));
+});
+
+test("compact budget queries preserve impossible targets and integer zero", () => {
+  const [reply] = pipe([{
+    version: 1,
+    model: { kind: "allocation", items: [{ id: "x", gains: [3, 2, -1] }] },
+    queries: [
+      { op: "minBudget", target: 0 }, { op: "fork", name: "trial" },
+      { op: "valueAt", budget: 3 }, { op: "minBudget", target: 5 },
+      { op: "use", name: "main" }, { op: "minBudget", target: 6 },
+    ],
+  }]);
+  assert.deepEqual(reply.results, [0, { branch: "trial" }, 4, 2, { branch: "main" }, null]);
+});

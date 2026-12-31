@@ -29,6 +29,7 @@ const story = (model, ops) =>
     },
     ["detail"],
   );
+const branches = [op("fork", { name: text }), op("use", { name: text })];
 const common = [op("solve"), op("clear"), op("locks")];
 const schema = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -43,6 +44,9 @@ const schema = {
       },
       [
         ...common,
+        ...branches,
+        op("prices", { task: text }),
+        op("setCost", { task: text, slot: text, cost: { oneOf: [int, { type: "null" }] } }),
         op("options", { task: text }),
         op("cover", { task: text, maxMoves: natural }),
         op("lock", { task: text, slot: text }),
@@ -56,6 +60,9 @@ const schema = {
         items: list(object({ id: text, gains: list(int), min: natural }, ["min"])),
       },
       [
+        ...branches,
+        op("valueAt", { budget: natural }),
+        op("minBudget", { target: int }),
         op("range"),
         op("solve", { budget: natural }),
         op("preview", { budget: natural }),
@@ -164,6 +171,14 @@ function query(p, q) {
       return p.explain(q.budget);
     case "options":
       return p.options(q.task);
+    case "prices":
+      return p.prices(q.task);
+    case "setCost":
+      return p.setCost(q.task, q.slot, q.cost);
+    case "valueAt":
+      return p.valueAt(q.budget);
+    case "minBudget":
+      return p.minBudget(q.target);
     case "cover":
       return p.cover(q.task, q.maxMoves);
     case "repair":
@@ -191,19 +206,31 @@ function answer(line) {
     phase = "validate";
     validate(schema, req, "request");
     phase = "compile";
-    const plan = compile(req.model);
+    let plan = compile(req.model);
+    const plans = new Map([["main", plan]]);
     phase = "query";
     const results = [];
     for (const [i, q] of req.queries.entries()) {
       queryIndex = i;
+      if (q.op === "fork" || q.op === "use") {
+        if (!q.name) throw new TypeError("A branch needs a name");
+        if (q.op === "fork") {
+          if (plans.has(q.name)) throw new TypeError("Branch already exists");
+          plans.set(q.name, plan.fork());
+        }
+        if (!plans.has(q.name)) throw new TypeError("Unknown branch");
+        plan = plans.get(q.name);
+        results.push({ branch: q.name });
+        continue;
+      }
       const result = query(plan, q);
       // A failed constraint cannot silently let later queries run against
       // a weaker plan. Return its certificate and the stopped query index.
-      if (q.op === "lock" && result.status === "infeasible") {
+      if ((q.op === "lock" || q.op === "setCost") && result.status === "infeasible") {
         return {
           version: 1,
           ok: false,
-          error: { phase, queryIndex: i, code: "INFEASIBLE_LOCK", ...result },
+          error: { phase, queryIndex: i, code: q.op === "lock" ? "INFEASIBLE_LOCK" : "INFEASIBLE_EDIT", ...result },
         };
       }
       results.push(result);

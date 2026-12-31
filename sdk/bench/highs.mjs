@@ -225,4 +225,4 @@ function compare(work) {
 
 compare(budgetCase(1024, 16));
 compare(assignmentCase(48, 64));
-compareDecisions(assignmentCase(48, 64));
+compareDecisions(process.argv.includes("--large") ? assignmentCase(192, 256) : assignmentCase(48, 64));
