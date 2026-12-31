@@ -1,0 +1,1 @@
+{"version":1,"model":{"kind":"assignment","tasks":["Door","Desk"],"slots":["Jo","Alex","Bea"],"costs":[[100,120,null],[null,90,95]]},"queries":[{"op":"solve"},{"op":"cover","task":"Door","maxMoves":0},{"op":"cover","task":"Door","maxMoves":1}]}

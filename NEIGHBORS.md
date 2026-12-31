@@ -59,13 +59,121 @@ cannot establish a 60 fps interaction.
 
 [dabke](https://github.com/christianklotz/dabke) already expresses scheduling in TypeScript, [WaSHI](https://washi.ohtaman.dev/getting-started/runtimes) supports browser modeling, and [prima-lp](https://docs.rs/crate/prima-lp/latest) combines restarted PDHG, integer columns and a Rust engine. A TypeScript surface or portable LP implementation alone is weak differentiation.
 
-[Timefold](https://docs.timefold.ai/timefold-solver/latest/responding-to-change/recommendation-api) is the closest neighbor we have read. Its recommendation API ranks employees for an open shift and reports the score change for each. The docs describe a greedy fit and do not mention moving other people or capping disruption. The solver feature requires the Enterprise edition, and the [shift scheduling model](https://docs.timefold.ai/employee-shift-scheduling/latest/recommendations) offers it through a hosted API. Timefold can also [preserve locked visits](https://docs.timefold.ai/field-service-routing/latest/real-time-planning/real-time-planning-pinning-visits) during replanning.
+[Timefold](https://docs.timefold.ai/timefold-solver/latest/responding-to-change/recommendation-api) is a close product comparison for ranked recommendations. Its recommendation API ranks employees for an open shift and reports the score change for each. The docs describe a greedy fit and do not mention moving other people or capping disruption. The solver feature requires the Enterprise edition, and the [shift scheduling model](https://docs.timefold.ai/employee-shift-scheduling/latest/recommendations) offers it through a hosted API. Timefold can also [preserve locked visits](https://docs.timefold.ai/field-service-routing/latest/real-time-planning/real-time-planning-pinning-visits) during replanning.
 
 [Fivexer](https://5xer.com/features/shift-cover/) ranks cover candidates, lists the rule behind each exclusion and promises that "unaffected shifts are never touched". That promise is a direct challenge to chained repairs. Dispatchers may prefer an uncovered post to a second disrupted person, so ask them before expanding `cover`.
 
-Repairing a disrupted roster is an established research problem. [Wickert, Smet and Vanden Berghe](https://www.econbiz.de/Record/the-nurse-rerostering-problem-strategies-for-reconstructing-disrupted-schedules/10011991234) study nurse rerostering on adapted competition instances and rosters from a Lisbon hospital. We have read only the listing. Check whether the instances are public before planning around them.
+Repairing a disrupted roster is an established research problem. [Wickert, Smet and Vanden Berghe](https://www.econbiz.de/Record/the-nurse-rerostering-problem-strategies-for-reconstructing-disrupted-schedules/10011991234) study nurse rerostering on adapted competition instances and rosters from a Lisbon hospital. The author hosts the [instances](https://github.com/toniwickert/thesis/tree/master/download/2017/reroster), including 68 Lisbon cases from units of 19 and 32 nurses over 28 days. The archive states no licence, and Exp_NR_Repair reports that the files contain first names. Fetch them by script, replace names with numbers and keep them out of this repository.
 
 The hypothesis to test is whether agents need an inexpensive local answer for **every** feasible replacement, including the cheapest full plan at a specified disruption limit. Neither the novelty of this workflow nor willingness to pay follows from public feature lists or synthetic results. Compare it against real accepted and rejected substitutions with live constraints before generalizing it to a roster product.
+
+## Published roster repair
+
+[Exp_NR_Repair](https://github.com/MadBezoui/Exp_NR_Repair) is the closest
+research comparison we have found for M6. It starts from an existing roster,
+keeps a whole-horizon model available for successive refusals and proposed
+substitutions, and examines why individual changes are needed. Its
+[implementation](https://github.com/MadBezoui/Exp_NR_Repair/blob/main/code/duality/repair.py)
+can use integer search when the linear relaxation returns a fractional
+answer. Distinguish a price established by adding up rule multipliers, an
+optimum established by search, an unresolved case and a feasible incumbent.
+
+The [duality experiments](https://github.com/MadBezoui/Exp_NR_Repair/tree/main/code/duality)
+give us three concrete tests to borrow. Price a sequence of refusals and
+proposals on the retained model. Verify a proof outside the solver. Remove
+each cited commitment to test whether the explanation needs it. The last
+test shows necessity within that set. A shortest explanation among all
+possible sets would require a separate argument.
+
+The repository describes 120 Wickert cases in Family B and 68 Lisbon cases
+in Family C. It directs readers to obtain the source instances separately.
+We analyzed the published tables and code. We have not rerun the campaign
+or bundled its data. Our [five-refusal replay](sdk/bench/dialogue.mjs)
+is an original single-wave assignment. It lacks their multi-day rules and
+optimizes the total assignment cost under explicit restrictions.
+
+Their published [result table](https://github.com/MadBezoui/Exp_NR_Repair/blob/a2b44db917/results/duality/repairs.csv)
+times two questions on 28-day rosters. The first finds the cheapest repair,
+including building the model. The second starts from that repair and bounds
+from below the extra cost of changing any of each nurse's days. It does not
+return a plan for each nurse. We computed these nearest-rank p95 values from
+the table on December 31. The authors measured them on an Intel i7-14700 with
+one thread per case. The INRC-II rows are their Family A.
+
+| Rosters | Cases | Cheapest repair, p95 | Bound for every nurse, p95 |
+| --- | ---: | ---: | ---: |
+| Lisbon, 32 nurses | 36 | 26 ms | 214 ms |
+| INRC-II, 60 nurses | 106 | 1.8 s | 2.3 s |
+| INRC-II, 120 nurses | 108 | 3.9 s | 5.6 s |
+
+The last column is the closest published measurement we have found to the
+question Sundial wants to answer. Sundial also wants a plan behind each price.
+Those rosters include skills, minimum coverage, forbidden shift successions
+and limits on consecutive days and total assignments. Sundial's assignment
+model covers one wave and cannot express the rules that span days, so its
+timings cannot be set beside these.
+
+Use their method as a baseline wherever the same commitments, allowed moves,
+objective and evidence can be represented. Count model setup, proof size,
+checking, every follow-up and unanswered requests. A claim about the
+usefulness of a cross-domain SDK still requires outside integrations.
+
+### What happens when someone says no?
+
+The [experiment](https://github.com/MadBezoui/Exp_NR_Repair/blob/a2b44db917/code/duality/run.py)
+randomly picks one proposed change to a nurse's day and requires the next
+repair to keep the original commitment. Earlier refusals stay in force for
+up to five rounds. In the [published dialogue](https://github.com/MadBezoui/Exp_NR_Repair/blob/a2b44db917/results/duality/dialogue.csv),
+filter to `step = 1` and compare each optimal `cost` with `first`, the initial
+repair cost. Of 1,598 first refusals, **1,056 preserved the minimum cost**, 531
+raised it and 11 made repair infeasible. These are simulated requests.
+The counts tell us how often this experiment found another equally good
+repair. They cannot tell us which changes people would actually decline.
+
+Across all 7,854 follow-ups, the nearest-rank median of `time` was 7.2 ms
+and p95 was 1.35 s. The [timer](https://github.com/MadBezoui/Exp_NR_Repair/blob/a2b44db917/code/duality/repair.py)
+covers the update and solve on a retained model. The caller checks the
+result separately. For M6, measure through verification and keep unresolved
+requests in the denominator.
+
+## When does a preferred outcome win?
+
+[XOPT](https://github.com/MadBezoui/Counterfactuals_Planning) searches for
+the cheapest changes to costs or capacities that make a desired property
+hold in an optimal plan. It limits which inputs and how many periods can
+change. Borrow the question for [M6](PLAN.md) and start with one input.
+
+In the [Door example](sdk/bench/dialogue.mjs), after Jo calls out and before
+any refusals, Bea can already cover Door. Her best full plan costs 289.
+Alex's costs 285. Allow only a whole-unit reduction in Bea's Door cost.
+
+| Reduction | Who can cover Door in an optimal plan? | Best total |
+| ---: | --- | ---: |
+| 0–3 | Alex | 285 |
+| 4 | Alex or Bea | 285 |
+| 5 | Bea | 284 |
+
+At 4, refusing either person for Door alone costs nothing. Refusing both
+puts Cy at Door and raises the total to 292. Adding the individual prices
+would miss the increase of 7.
+
+For each allowed edit, compare the best plan with Bea at Door to the best
+plan excluding her. A tie proves she can be chosen. A strict win or proven
+infeasibility without her makes her necessary, provided her plan is feasible.
+Check every smaller edit before claiming the minimum. A solver's tie-breaking
+rule alone cannot establish necessity.
+
+### What should the verifier check?
+
+- In [certified allocation](https://github.com/MadBezoui/certified-rmp-allocation),
+  exact arithmetic established a strictly lower preference key in 40 of 55
+  previously uncertified cases. Replay close comparisons in the original
+  units before claiming an outcome is necessary.
+- In [TRACE-CSP](https://github.com/MadBezoui/trace-csp), a verifier allowed
+  changes every 10 seconds while the simulator held the first command for
+  30 seconds. The authors corrected the mismatch and reran the evaluation.
+  Check that the host applies the same change for the same duration the
+  proof assumes.
 
 ## Agent access
 

@@ -1,0 +1,13 @@
+[package]
+name = "sundial-live"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Experimental CPU-only native assignment and coverage command"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

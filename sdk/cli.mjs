@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { allocation, assignment, schedule } from "./index.js";
 
 const text = { type: "string" };
+const name = { ...text, minLength: 1 };
 const int = { type: "integer", minimum: Number.MIN_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER };
 const natural = { ...int, minimum: 0 };
 const list = (items) => ({ type: "array", items });
@@ -29,6 +30,7 @@ const story = (model, ops) =>
     },
     ["detail"],
   );
+const branches = [op("fork", { name }), op("use", { name })];
 const common = [op("solve"), op("clear"), op("locks")];
 const schema = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -43,6 +45,10 @@ const schema = {
       },
       [
         ...common,
+        ...branches,
+        op("certificate"),
+        op("prices", { task: text }),
+        op("setCost", { task: text, slot: text, cost: { oneOf: [int, { type: "null" }] } }),
         op("options", { task: text }),
         op("cover", { task: text, maxMoves: natural }),
         op("lock", { task: text, slot: text }),
@@ -56,6 +62,9 @@ const schema = {
         items: list(object({ id: text, gains: list(int), min: natural }, ["min"])),
       },
       [
+        ...branches,
+        op("valueAt", { budget: natural }),
+        op("minBudget", { target: int }),
         op("range"),
         op("solve", { budget: natural }),
         op("preview", { budget: natural }),
@@ -134,7 +143,7 @@ function validate(rule, value, path) {
   )
     throw new RangeError(path + " expects a safe integer in range");
   if (
-    (rule.type === "string" && typeof value !== "string") ||
+    (rule.type === "string" && (typeof value !== "string" || value.length < (rule.minLength ?? 0))) ||
     (rule.type === "null" && value !== null) ||
     (rule.enum && !rule.enum.includes(value)) ||
     ("const" in rule && value !== rule.const)
@@ -164,6 +173,16 @@ function query(p, q) {
       return p.explain(q.budget);
     case "options":
       return p.options(q.task);
+    case "certificate":
+      return p.certificate();
+    case "prices":
+      return p.prices(q.task);
+    case "setCost":
+      return p.setCost(q.task, q.slot, q.cost);
+    case "valueAt":
+      return p.valueAt(q.budget);
+    case "minBudget":
+      return p.minBudget(q.target);
     case "cover":
       return p.cover(q.task, q.maxMoves);
     case "repair":
@@ -191,19 +210,33 @@ function answer(line) {
     phase = "validate";
     validate(schema, req, "request");
     phase = "compile";
-    const plan = compile(req.model);
+    let plan = compile(req.model);
+    const plans = new Map([["main", plan]]);
     phase = "query";
     const results = [];
     for (const [i, q] of req.queries.entries()) {
       queryIndex = i;
+      if (q.op === "fork" || q.op === "use") {
+        if (q.op === "fork") {
+          if (plans.has(q.name)) throw new TypeError("Branch already exists");
+          plans.set(q.name, plan.fork());
+        }
+        if (!plans.has(q.name)) throw new TypeError("Unknown branch");
+        plan = plans.get(q.name);
+        results.push({ branch: q.name });
+        continue;
+      }
+      if (q.op === "certificate" && req.detail === "summary") {
+        throw new TypeError("Certificates require full detail");
+      }
       const result = query(plan, q);
       // A failed constraint cannot silently let later queries run against
       // a weaker plan. Return its certificate and the stopped query index.
-      if (q.op === "lock" && result.status === "infeasible") {
+      if ((q.op === "lock" || q.op === "setCost") && result.status === "infeasible") {
         return {
           version: 1,
           ok: false,
-          error: { phase, queryIndex: i, code: "INFEASIBLE_LOCK", ...result },
+          error: { phase, queryIndex: i, code: q.op === "lock" ? "INFEASIBLE_LOCK" : "INFEASIBLE_EDIT", ...result },
         };
       }
       results.push(result);

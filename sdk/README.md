@@ -1,6 +1,6 @@
 # Sundial Live
 
-Ask which choices leave a complete plan, how much a change costs, and what else has to move. This local preview ships a zero-runtime-dependency ESM library and a JSON Lines command. The command runs on Node. The Rust and Python programs in the repository are measurement references.
+Ask which choices leave a complete plan, how much a change costs, and what else has to move. This local preview ships a zero-runtime-dependency ESM library and a JSON Lines command. The command runs on Node. The [CPU-only Rust preview](../crates/sundial-live/README.md) supports the assignment and cover subset, including portable certificates. Python is used for comparisons.
 
 The [agent guide](../docs/GUIDE.md) covers five executable requests, including a rejected commitment. The [design](../DESIGN.md) explains which claims the engines check.
 
@@ -27,7 +27,7 @@ Use `node dist/cli.js --schema` for the request schema. Send one JSON object per
 
 - One reply per line in input order. Use a long-lived process to amortize startup. Batch related queries within one line to preserve locks and compiled state. No state crosses lines. Keep the line for replay.
 - The model is data. Names are unique strings within their category. Use safe integers, e.g. cents and minutes. Costs are a task-by-slot matrix. Only `null` forbids a pairing. Unknown fields and operations are errors. The schema describes structure. Domain bounds and cross-field validation run during compilation or querying.
-- Check `ok` first. On success, read `results` in query order. A solve or preview can have `status: "infeasible"` and a conflict witness. An empty options or cover list means no supported choices. An infeasible lock aborts the line with `INFEASIBLE_LOCK`, so later queries cannot silently use weaker constraints. Errors include `phase`, a code and, for execution errors, zero-based `queryIndex`. Remaining lines still run. Exit codes are 0 for success, 1 if any line failed, 2 for bad arguments.
+- Check `ok` first. On success, read `results` in query order. A solve or preview can have `status: "infeasible"` and a conflict witness. An empty options or cover list means no supported choices. An infeasible lock or cost edit aborts the line with `INFEASIBLE_LOCK` or `INFEASIBLE_EDIT`, so later queries cannot silently use weaker constraints. Errors include `phase`, a code and, for execution errors, zero-based `queryIndex`. Remaining lines still run. Exit codes are 0 for success, 1 if any line failed, 2 for bad arguments.
 - Set `"detail":"summary"` to omit `pairs`, `ids`, `amounts` and `deltaAmounts` in successful replies. This saves output tokens only. Request full detail before applying a plan. A verified result certifies the supplied model. It says nothing about whether an agent captured every real constraint.
 - Supply trusted, bounded-size inputs. There is no memory or execution quota. Costs, IDs and model contents can appear in output. All computations are local.
 
@@ -69,21 +69,38 @@ console.log(day.repair("Tide").release); // ["Moon"]
 
 | Constructor | Data and objective | Operations |
 | --- | --- | --- |
-| `assignment` | Fill every task with a distinct eligible slot at minimum cost. Each callback runs once per pair. | `solve()`, `options(task)`, `preview(task,slot)`, `cover(task,maxMoves)`, `lock(task,slot)`, `unlock(task)`, `locks()`, `clear()` |
-| `allocation` | Distribute an exact integer budget to maximize total gain. Each recipient has nonincreasing gains and an optional minimum. Negative gains are allowed. | `range` property, `solve(budget)`, `preview(budget)`, `impact(from,to)`, `explain(budget)` |
+| `assignment` | Fill every task with a distinct eligible slot at minimum cost. Each callback runs once per pair. | `solve()`, `certificate()`, `fork()`, `setCost(task,slot,cost)`, `prices(task)`, `options(task)`, `preview(task,slot)`, `cover(task,maxMoves)`, `lock(task,slot)`, `unlock(task)`, `locks()`, `clear()` |
+| `allocation` | Distribute an exact integer budget to maximize total gain. Each recipient has nonincreasing gains and an optional minimum. Negative gains are allowed. | `range` property, `fork()`, `valueAt(budget)`, `minBudget(target)`, `solve(budget)`, `preview(budget)`, `impact(from,to)`, `explain(budget)` |
 | `schedule` | Choose nonoverlapping weighted intervals on one resource, maximizing total value. Endpoints may touch. | `solve()`, `options()`, `preview(id)`, `repair(id)`, `lock(id)`, `unlock(id)`, `locks()`, `clear()` |
 
 CLI models use `kind` plus `tasks`, `slots`, `costs` for assignment, `items` for allocation and `activities` for scheduling. Query fields follow the parameter names above. CLI locks are arrays of entries or IDs. Direct library calls throw on invalid inputs. Infeasible locks in the library return a conflict and leave the plan unchanged.
 
-Plans retain compiled state. Results are immutable. Preview, options, repair and cover do not commit changes. To change a matrix, gains, or timestamps, compile a new plan. The [offline examples](examples/) connect a slider and selection events to these synchronous APIs. Use a worker when input size makes setup or witness generation too slow for the UI thread.
+Plans retain compiled state. Results are immutable. Preview, options, repair and cover do not commit changes. Use `setCost` for single-pair edits. Compile a new plan for different dimensions, gains or timestamps. The [offline examples](examples/) connect a slider and selection events to these synchronous APIs. Use a worker when input size makes setup or witness generation too slow for the UI thread.
+
+### Explore an alternative
+
+```ts
+const trial = crew.fork();
+const changed = trial.setCost("Door", "Jo", null);
+if (changed.status === "optimal") {
+  const bids = trial.prices("Door"); // exact total and extraCost for each choice
+  console.log(trial.preview("Door", bids[0].slot)); // materialize one assignment
+}
+console.log(crew.solve()); // original costs and commitments
+console.log(farm.minBudget(35)); // 3
+```
+
+A fork shares immutable data until an edit. A successful assignment edit keeps all locks. A failed one returns the proposed graph's shortage and rolls back. `clear()` releases locks and keeps accepted cost edits. A single edit can rescue an initially impossible plan if it makes the whole graph feasible. To apply several changes that are infeasible individually, construct the revised model directly.
+
+In JSON Lines, `{"op":"fork","name":"trial"}` creates and selects a branch of an assignment or allocation. `{"op":"use","name":"main"}` switches back. Names are unique per line. See [verification and replay](../docs/GUIDE.md#verify-an-answer) for the standalone `sundial-live/verify` import.
 
 ### Guarantees and boundaries
 
-- **Assignment** uses a rectangular minimum-cost matching and independently checks integer dual prices, feasibility and equality of objective and bound. A failure identifies a set of tasks with too few eligible slots. The maximum absolute individual cost is `floor(Number.MAX_SAFE_INTEGER / (64 * (tasks.length + 1) ** 2))`. Repeated previews on one task share a shortest-path calculation. A query replaces that task's own lock. `extraCost` can be negative. Listing every complete witness takes space proportional to tasks times returned options.
+- **Assignment** uses a rectangular minimum-cost matching and independently checks integer dual prices, feasibility and equality of objective and bound. A failure identifies a set of tasks with too few eligible slots. The maximum absolute individual cost is `floor(Number.MAX_SAFE_INTEGER / (64 * (tasks.length + 1) ** 2))`. Repeated previews on one task share a shortest-path calculation. A query replaces that task's own lock. `extraCost` can be negative. Listing every complete witness takes space proportional to tasks times returned options. `prices(task)` checks a shared path for each feasible choice and omits the individual witnesses. `certificate()` exports the current assignment with dual prices, or its shortage. It requires full detail in the CLI.
 - **Cover** removes the requested task's current worker everywhere for this preview, preserves other locks and caps how many other tasks may move. It starts from the SDK's actual optimal snapshot, including tie choices. Returned options minimize complete cost per replacement, then secondary changes. Apply the returned pairs as a single plan after checking the inputs are still current. A plain lock would leave the absent worker available. See the [worked example](../docs/coverage.md). No arbitrary published roster, multi-day rules or simultaneous absences.
-- **Allocation** sorts the optional increments once. Each budget change updates the affected units and checks every recipient's bounds, total value and the absence of a profitable exchange. Equal gains prefer input order. Time per changed result is proportional to recipients plus the budget change. Storage scales with the number of marginal gains.
+- **Allocation** sorts the optional increments once. Each budget change updates the affected units and checks every recipient's bounds, total value and the absence of a profitable exchange. Equal gains prefer input order. Time per changed result is proportional to recipients plus the budget change. Storage scales with the number of marginal gains. The first `valueAt` or `minBudget` indexes all feasible budgets. Thereafter a value lookup is constant time and finding the smallest budget reaching a target is logarithmic in the number of optional units. It returns `null` if impossible.
 - **Scheduling** computes best prefixes and suffixes and checks path bounds. Each feasible unlocked activity gets a total score and opportunity loss. A preview materializes one checked witness using the same tie rule as commit. Repair proposes releasing exactly the overlapping locks. Lock updates rebuild the linear passes on the sorted graph. For schedules and allocations the sum of absolute input values must fit in the safe integer range.
 
 ## Check it
 
-`npm test` checks types, runtime contracts, exhaustive comparisons and CLI behavior. `npm run demo` generates offline `demo/index.html` and `demo/gpu.html`. `npm run test:browser` uses installed Chrome or `CHROME_BIN`. `npm run bench` runs the CPU comparisons. `npm run bench:native` also requires rustc and Python 3. See the [measurement report](../docs/BENCH.md) and [roadmap](../PLAN.md).
+`npm test` checks types, runtime contracts, exhaustive comparisons and CLI behavior. `npm run demo` generates offline `demo/index.html` and `demo/gpu.html`. `npm run test:browser` uses installed Chrome or `CHROME_BIN`. `npm run bench` runs the CPU comparisons. `npm run bench:branches` tests branching, large choice sets and budget queries. `node bench/dialogue.mjs` checks five refusals. `npm run bench:native` also requires rustc and Python 3. See the [measurement report](../docs/BENCH.md) and [roadmap](../PLAN.md).

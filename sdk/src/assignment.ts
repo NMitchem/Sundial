@@ -49,8 +49,29 @@ export interface AssignmentCover<
   readonly moves: readonly { readonly task: T; readonly from: S; readonly to: S }[];
 }
 
+export type AssignmentCertificate<T extends string = string, S extends string = string> =
+  | AssignmentConflict<T, S>
+  | (AssignmentSolution<T, S> & {
+      readonly rowPrices: readonly number[];
+      readonly slotPrices: readonly number[];
+    });
+
+export interface AssignmentPrice<S extends string = string> {
+  readonly slot: S;
+  readonly cost: number;
+  readonly extraCost: number;
+}
+
 export interface AssignmentPlan<T extends string = string, S extends string = string> {
   solve(): AssignmentResult<T, S>;
+  /** Export dual prices in input order, or the checked shortage for an infeasible model. */
+  certificate(): AssignmentCertificate<T, S>;
+  /** Independent branch sharing immutable rows, matching and locks until the first edit. */
+  fork(): AssignmentPlan<T, S>;
+  /** Reprice a pairing or forbid it with null. An infeasible edit leaves the plan unchanged. */
+  setCost(task: T, slot: S, cost: number | null): AssignmentResult<T, S>;
+  /** Exact complete-plan prices for all choices. Use preview to retrieve a witness. */
+  prices(task: T): readonly AssignmentPrice<S>[];
   /** In input slot order. Replaces this task's lock and honors all others. */
   options(task: T): readonly AssignmentOption<T, S>[];
   /**
@@ -70,6 +91,9 @@ export interface AssignmentPlan<T extends string = string, S extends string = st
   locks(): ReadonlyMap<T, S>;
 }
 
+type State<T extends string, S extends string> =
+  | { match: Matching; result: AssignmentSolution<T, S> }
+  | { match: null; result: AssignmentConflict<T, S> };
 type Prices = { row: Float64Array; col: Float64Array };
 type Matching = Prices & { chosen: Int32Array; owner: Int32Array };
 
@@ -135,7 +159,28 @@ export function assignment<const T extends string, const S extends string>(
   });
 
   const free = new Int32Array(n).fill(-1);
-  let locks = free;
+  return session({ tasks, slots, taskId, slotId, limit, free }, costs, magnitude, free);
+}
+
+// Every write replaces the affected arrays. Forks share the immutable parts
+// directly, with no parent link or edit history to retain.
+function session<T extends string, S extends string>(
+  model: {
+    tasks: readonly T[];
+    slots: readonly S[];
+    taskId: (id: T) => number;
+    slotId: (id: S) => number;
+    limit: number;
+    free: Int32Array;
+  },
+  costs: readonly Float64Array[],
+  magnitude: number,
+  locks: Int32Array,
+  seed?: State<T, S>,
+  base?: State<T, S>,
+): AssignmentPlan<T, S> {
+  const { tasks, slots, taskId, slotId, limit, free } = model;
+  const n = tasks.length, m = slots.length;
   const eligible = (fixed: Int32Array, i: number, j: number) =>
     (fixed[i] < 0 || fixed[i] === j) && costs[i][j] !== Infinity;
 
@@ -161,15 +206,16 @@ export function assignment<const T extends string, const S extends string>(
 
   // Dual feasibility is independent of which tight edges a solution uses.
   // All options for a task share these checks, except for the forced row.
-  function verifyPrices(fixed: Int32Array, { row, col }: Prices, skip = -1) {
-    for (const price of col) check(Number.isSafeInteger(price) && price <= 0);
-    for (let i = 0; i < n; i++)
-      if (i !== skip) {
-        check(Number.isSafeInteger(row[i]));
-        for (let j = 0; j < m; j++) {
-          if (eligible(fixed, i, j)) check(row[i] + col[j] <= costs[i][j]);
-        }
-      }
+  function verifyRow(i: number, fixed: Int32Array, { row, col }: Prices) {
+    const u = row[i], values = costs[i], slot = fixed[i];
+    check(Number.isSafeInteger(u));
+    if (slot >= 0) check(u + col[slot] <= values[slot]);
+    else for (let j = 0; j < m; j++) check(u + col[j] <= values[j]);
+  }
+
+  function verifyPrices(fixed: Int32Array, prices: Prices, skip = -1) {
+    for (const price of prices.col) check(Number.isSafeInteger(price) && price <= 0);
+    for (let i = 0; i < n; i++) if (i !== skip) verifyRow(i, fixed, prices);
   }
 
   function certify(
@@ -186,7 +232,7 @@ export function assignment<const T extends string, const S extends string>(
       check(Number.isSafeInteger(row[i]) && row[i] + col[j] === cost);
       total += cost;
       bound += row[i];
-      if (previous && previous[i].slot === slots[j]) return previous[i];
+      if (previous && previous[i].slot === slots[j] && previous[i].cost === cost) return previous[i];
       return Object.freeze({ task, slot: slots[j], cost });
     });
     for (let j = 0; j < m; j++) {
@@ -198,7 +244,7 @@ export function assignment<const T extends string, const S extends string>(
   }
 
   // Rectangular Hungarian algorithm. Column m is a temporary starting vertex.
-  function initial() {
+  function initial(): State<T, S> {
     const row = new Float64Array(n),
       col = new Float64Array(m + 1);
     const owner = new Int32Array(m + 1).fill(-1),
@@ -254,8 +300,8 @@ export function assignment<const T extends string, const S extends string>(
     return { result: certify(free, match), match };
   }
 
-  const base = initial();
-  let current = base;
+  if (!seed) base = initial();
+  let current = seed ?? base!;
 
   // Removing one slot forces a chain of displaced owners ending at a spare.
   // Every disjoint cycle or other chain could also be applied to the original
@@ -403,56 +449,55 @@ export function assignment<const T extends string, const S extends string>(
     for (let j = 0; j < m; j++) if (old.owner[j] < 0) spare.push(j);
     const d = new Float64Array(m + 1).fill(Infinity),
       next = new Int32Array(m + 1).fill(-1);
-    const done = new Uint8Array(m + 1);
-    d[old.chosen[q]] = 0;
+    // Only unsettled, movable owners can still improve. Compact that
+    // list while choosing the next vertex, breaking ties by task index.
+    const pending = new Int32Array(n);
+    let count = 0;
+    for (let i = 0; i < n; i++) if (i !== q && locks[i] < 0) pending[count++] = i;
+    let t = old.chosen[q], spareDone = spare.length === 0;
+    d[t] = 0;
     for (;;) {
-      let t = -1,
-        best = Infinity;
-      for (let i = 0; i < n; i++) {
-        const s = old.chosen[i];
-        if (!done[s] && d[s] < best) {
-          best = d[s];
-          t = s;
-        }
-      }
-      if (!done[m] && d[m] < best) {
-        best = d[m];
-        t = m;
-      }
-      if (t < 0) break;
-      done[t] = 1;
+      const offset = t === m ? d[t] : d[t] - old.col[t];
       if (t === m) {
+        spareDone = true;
         for (const j of spare) {
-          d[j] = best;
+          d[j] = offset;
           next[j] = next[m];
         }
-        for (let i = 0; i < n; i++) {
-          const s = old.chosen[i];
-          if (done[s] || locks[i] >= 0) continue;
+      } else if (!spareDone && offset < d[m]) {
+        d[m] = offset;
+        next[m] = t;
+      }
+
+      let pick = -1, best = Infinity;
+      for (let k = 0; k < count; k++) {
+        const i = pending[k], s = old.chosen[i];
+        if (t === m) {
           for (const j of spare) {
-            const value = best + costs[i][j] - old.row[i];
+            const value = offset + costs[i][j] - old.row[i];
             if (value < d[s]) {
               d[s] = value;
               next[s] = j;
             }
           }
-        }
-      } else {
-        const offset = best - old.col[t];
-        if (spare.length && !done[m] && offset < d[m]) {
-          d[m] = offset;
-          next[m] = t;
-        }
-        for (let i = 0; i < n; i++) {
-          const s = old.chosen[i];
-          if (done[s] || locks[i] >= 0) continue;
+        } else {
           const value = offset + costs[i][t] - old.row[i];
           if (value < d[s]) {
             d[s] = value;
             next[s] = t;
           }
         }
+        if (d[s] < best || (d[s] === best && pick >= 0 && i < pending[pick])) {
+          best = d[s];
+          pick = k;
+        }
       }
+      if (!spareDone && d[m] < best) {
+        t = m;
+      } else if (pick >= 0) {
+        t = old.chosen[pending[pick]];
+        pending[pick] = pending[--count];
+      } else break;
     }
 
     // Subtract shortest distances to make every selected path tight. Prices
@@ -468,22 +513,26 @@ export function assignment<const T extends string, const S extends string>(
         top = Math.max(top, col[j]);
         bottom = Math.min(bottom, col[j]);
       }
+    let compress = false;
     for (let j = 0; j < m; j++) {
       if (d[j] === Infinity) col[j] = bottom - 2 * magnitude + old.col[j];
       col[j] -= top;
+      if (col[j] < -2 * magnitude) compress = true;
     }
     // Bound prices across arbitrarily many edits. No constraint compares
     // prices by more than 2C, so larger adjacent gaps can be compressed.
-    const order = Array.from(new Set(col)).sort((a, b) => b - a);
-    const compressed = new Map<number, number>();
-    let value = 0,
-      previous = 0;
-    for (const price of order) {
-      value -= Math.min(2 * magnitude, previous - price);
-      compressed.set(price, value);
-      previous = price;
+    if (compress) {
+      const order = Array.from(new Set(col)).sort((a, b) => b - a);
+      const compressed = new Map<number, number>();
+      let value = 0,
+        previous = 0;
+      for (const price of order) {
+        value -= Math.min(2 * magnitude, previous - price);
+        compressed.set(price, value);
+        previous = price;
+      }
+      for (let j = 0; j < m; j++) col[j] = compressed.get(col[j])!;
     }
-    for (let j = 0; j < m; j++) col[j] = compressed.get(col[j])!;
     for (let i = 0; i < n; i++) row[i] = costs[i][old.chosen[i]] - col[old.chosen[i]];
     verifyPrices(locks, { row, col }, q);
 
@@ -506,11 +555,50 @@ export function assignment<const T extends string, const S extends string>(
       const match = { row: prices, col, chosen, owner };
       // A forced row has just one eligible edge, checked by certify.
       // For an unlocked row all eligible edges need the dual check.
-      if (fixed[q] < 0) verifyPrices(fixed, match);
+      if (fixed[q] < 0) verifyRow(q, fixed, match);
       return { match, result: certify(fixed, match, previousPairs) };
     }
 
+    // A tight, acyclic successor path to the released slot witnesses
+    // each price without constructing a separate n-pair plan per slot.
+    function prices(): readonly AssignmentPrice<S>[] {
+      const root = old.chosen[q];
+      const mark = new Uint8Array(m);
+      mark[root] = 2;
+      for (let s = 0; s < m; s++) {
+        if (d[s] === Infinity) {
+          // These owners have no exit from the unreachable set. Taking any
+          // of their slots would leave fewer slots than owners.
+          const i = old.owner[s];
+          check(i >= 0 && i !== q);
+          for (let j = 0; j < m; j++) if (eligible(locks, i, j)) check(d[j] === Infinity);
+          continue;
+        }
+        let t = s;
+        while (!mark[t]) {
+          mark[t] = 1;
+          const i = old.owner[t], j = next[t];
+          check(j >= 0 && j < m && d[j] !== Infinity);
+          if (i < 0) check(col[t] === 0 && col[j] === 0);
+          else check(eligible(locks, i, j) && row[i] + col[j] === costs[i][j]);
+          t = j;
+        }
+        check(mark[t] === 2);
+        for (let j = s; mark[j] === 1; j = next[j]) mark[j] = 2;
+      }
+      const answers: AssignmentPrice<S>[] = [];
+      const total = previousPairs.reduce((sum, pair) => sum + pair.cost, 0);
+      for (let j = 0; j < m; j++) {
+        if (d[j] === Infinity || costs[q][j] === Infinity) continue;
+        const extraCost = costs[q][j] - col[j] - row[q];
+        check(Number.isSafeInteger(total + extraCost));
+        answers.push(Object.freeze({ slot: slots[j], cost: total + extraCost, extraCost }));
+      }
+      return Object.freeze(answers);
+    }
+
     return {
+      prices,
       possible: (slot: number) => d[slot] !== Infinity && costs[q][slot] !== Infinity,
       release() {
         let best = old.chosen[q];
@@ -561,14 +649,84 @@ export function assignment<const T extends string, const S extends string>(
     return updated.result;
   }
 
+  function setCost(task: T, slot: S, value: number | null): AssignmentResult<T, S> {
+    const i = taskId(task), j = slotId(slot);
+    if (value !== null && (!Number.isSafeInteger(value) || Math.abs(value) > limit)) {
+      throw new RangeError("Assignment cost outside the safe integer range");
+    }
+    const price = value === null ? Infinity : value || 0;
+    if (costs[i][j] === price) return current.result;
+
+    const oldCosts = costs, oldMagnitude = magnitude;
+    const rows = costs.slice();
+    rows[i] = rows[i].slice();
+    rows[i][j] = price;
+    costs = rows;
+    if (value !== null) magnitude = Math.max(magnitude, Math.abs(value));
+
+    let accepted = false;
+    try {
+      let updated = current;
+      const old = current.match;
+      if (!old) {
+        // Only a newly feasible edge can repair an infeasible initial graph.
+        updated = initial();
+      } else if (old.chosen[i] !== j && (locks[i] >= 0 || price >= old.row[i] + old.col[j])) {
+        // No primal entry changed. This is the only dual inequality that
+        // could have changed, so the original certificate still holds.
+      } else if (locks[i] >= 0 && price === Infinity) {
+        return conflict(locks, new Set([i]));
+      } else if (old.chosen[i] === j && price < Infinity && (locks[i] >= 0 || price < oldCosts[i][j])) {
+        // The chosen edge got cheaper, or is the only allowed edge.
+        const row = old.row.slice();
+        row[i] = price - old.col[j];
+        const match = { ...old, row };
+        check(row[i] + old.col[j] === price && (locks[i] >= 0 || row[i] <= old.row[i]));
+        updated = { match, result: certify(locks, match, current.result.pairs) };
+      } else {
+        // Releasing the changed row leaves the other rows' duals valid.
+        // One alternating-path calculation finds the best new completion.
+        const choices = alternatives(i, old);
+        const best = choices.release();
+        if (!choices.possible(best)) return choices.explain(locks);
+        updated = choices.choose(best, locks);
+      }
+      if (!updated.match) return updated.result;
+      current = updated;
+      base = locks === free ? current : undefined;
+      cache = undefined;
+      accepted = true;
+      return current.result;
+    } finally {
+      if (!accepted) {
+        costs = oldCosts;
+        magnitude = oldMagnitude;
+      }
+    }
+  }
+
   return {
     solve: () => current.result,
+    certificate() {
+      if (!current.match) return current.result;
+      return Object.freeze({
+        ...current.result,
+        rowPrices: Object.freeze(Array.from(current.match.row)),
+        slotPrices: Object.freeze(Array.from(current.match.col)),
+      });
+    },
+    fork: () => session(model, costs, magnitude, locks, current, base),
+    setCost,
+    prices(task) {
+      const i = taskId(task);
+      return current.match ? query(i, current.match).prices() : Object.freeze([]);
+    },
     cover,
     preview: (task, slot) => edit(taskId(task), slotId(slot), false),
     lock: (task, slot) => edit(taskId(task), slotId(slot), true),
     unlock: (task) => edit(taskId(task), -1, true),
     clear() {
-      current = base;
+      current = base ??= initial();
       locks = free;
       cache = undefined;
       return current.result;

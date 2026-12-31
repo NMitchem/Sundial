@@ -1,10 +1,12 @@
 # Sundial — Project Status
 
-**2026-12-30 · M3 is open.** The [project plan](../PLAN.md) tracks milestones
+**2026-12-31 · M3 is open.** The [project plan](../PLAN.md) tracks milestones
 across the LP solver and the new CPU-only [Live preview](GUIDE.md). See the
 [measurements](BENCH.md), [coverage experiment](coverage.md), [ledger](LEDGER.md)
 and [decision log](../DECISIONS.md). Browser rendering and hardware WebGPU
 measurements for Live remain open. The published LP packages are unchanged.
+
+The [native preview](../crates/sundial-live/README.md), [incremental measurements](BENCH.md#persistent-edits) and [repair study](repair.md) record parallel work on M4–M6.
 
 This file preserves the LP engineering record and its outstanding work.
 

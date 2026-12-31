@@ -1,10 +1,9 @@
 # Sundial benchmarks and correctness
 
-The [Live preview](../sdk/README.md) at `42805d4` is the basis for these measurements.
-The [mixed edit benchmark](#one-thousand-related-decisions) was added at `3cba076`.
-These runs measure verified CPU queries and specific process overheads. A first
-uncached taxi preview missed 10 ms at p95. Rendered 60 fps, a full Rust port
-and an end-to-end GPU win for Live remain open.
+Start with the [December 31 results](#persistent-edits). The mixed trace first
+appeared at `3cba076`. Its original measurements and the earlier `42805d4`
+experiments remain below for comparison. None of the CPU timings measures
+a rendered frame or establishes hardware GPU performance.
 
 ## Reproduce
 
@@ -40,10 +39,10 @@ Numbers in separate experiments can come from different runs.
 
 ## One thousand related decisions
 
-**Can a dispatcher afford to check a complete plan after every change?** On this
-fixture all three methods cleared 10 ms p95. Live had the lowest total time.
-Rebuilding the assignment from scratch had the lowest p95 in all five runs.
-This workload gives us a regression test and leaves the [M5 target](../PLAN.md) open.
+**Can a dispatcher afford to check a complete plan after every change?**
+The [original run](#original-results) exposed a slow path for eligibility edits.
+[Replaying the trace](#persistent-edits) after repairing individual rows
+changed the result. Every method clears 10 ms on this small synthetic case.
 
 The [trace](../sdk/bench/decisions.mjs) runs as part of `npm run bench`. To
 repeat just the HiGHS comparisons after `npm ci` in `sdk/`, run the following.
@@ -75,14 +74,14 @@ dual prices from the submitted assignment to establish optimality. The
 total, duplicate use of a worker, an improving swap and a cheaper path to a spare.
 After timing, require equal objectives across methods. Tied plans may differ.
 
-- **Live** keeps the compiled SDK plan for locks and unlocks. Removing or
-  restoring eligibility recompiles it and reapplies the surviving locks.
+- **Live at `3cba076`** recompiles and reapplies surviving locks on eligibility
+  changes. Current Live uses `setCost` on the same assignment instead.
 - **Rebuild** solves a fresh SDK assignment on every edit. It encodes all
   active restrictions directly in the cost callback in one pass.
 - **HiGHS** keeps one Wasm simplex model alive with presolve off and changes
   one column's bounds per edit. Check integrality before extracting pairs.
 
-### Results
+### Original results
 
 Milliseconds on the M5 Pro above. Each cell is the median of five process
 runs. Within a run, use nearest-rank percentiles over 1,000 edits after 50
@@ -96,8 +95,8 @@ sum of the 1,000 timed calls. The check column is included in those calls.
 | HiGHS Wasm | 311.36 | 0.3605 | 0.4169 | 0.5955 | 0.0176 | 0.4214 | 0.4012 |
 
 The slower eligibility edits erase Live's p95 advantage on lock changes.
-The next experiment is to repair the matching and its bound after an edge
-changes. Measure against rebuilding with the same checker. To demonstrate
+The December 31 run below tests repairing the matching and its bound after
+an edge changes, using the same checker. To demonstrate
 a useful capability, also find a real workload where the best existing
 method misses a decision deadline or exceeds an integration budget.
 
@@ -108,9 +107,91 @@ cannot establish the cost of enumerating every replacement, responding to
 infeasibility or maintaining a multi-day roster. Native and hosted solver
 comparisons remain open.
 
-## Language decision
+## Persistent edits
 
-**Test Rust next for a short-lived agent tool. Keep TypeScript as the runnable reference and in-process browser API.** See the [language decision](../DECISIONS.md) and [M4 comparison](../PLAN.md). The native experiment is a cost kernel. The complete, checked SDK and JSON Lines command in this milestone are TypeScript and Node.
+December 31, 2026 on the same M5 Pro, Node 26.15.1 and HiGHS 1.16.1 Wasm.
+Revision `108cf6e` introduced the incremental edits and these benchmark
+drivers. Use the reproduction loop above, then repeat with
+`node bench/highs.mjs --large --samples` for 192 × 256. Five fresh processes
+per workload. Each cell is the median of the five corresponding run statistics
+in milliseconds. As before, all three paths include an independent check of
+each answer. The p95 columns cover individual calls.
+
+| Posts × workers | Method | Total | p50 | p95 | Check p95 | Eligibility p95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 48 × 64 | Live | 35.89 | 0.0351 | 0.0446 | 0.0176 | 0.0438 |
+| | Rebuild | 85.66 | 0.0829 | 0.1016 | 0.0170 | 0.1044 |
+| | HiGHS Wasm | 314.11 | 0.3609 | 0.4251 | 0.0176 | 0.4042 |
+| 192 × 256 | Live | 457.57 | 0.4623 | 0.5273 | 0.2615 | 0.5318 |
+| | Rebuild | 1,443.96 | 1.4018 | 1.6570 | 0.2617 | 1.6223 |
+| | HiGHS Wasm | 4,282.59 | 3.5788 | 5.5272 | 0.2673 | 5.4057 |
+
+All 15,000 timed plans per workload agreed on optimal cost. Compared with
+rebuilding at p95, Live improved by 2.28× on the original trace and 3.14×
+on the larger variant. The larger variant uses the same generator. Keep
+the M5 gate open until we have an independent workload and a meaningful
+deadline the best alternative cannot meet.
+
+### Pricing a menu of 1,152 cabs
+
+Run `node bench/taxi.mjs` in `sdk/` after building. The consumer wants all
+prices and one inspected plan. One path uses `prices` and `preview`. The
+other constructs a plan for every choice with `options`. Both start from
+fresh forks without cached paths. Alternate order, discard one warm-up and
+measure nine calls per process. Five processes, median of their nearest-rank
+statistics. With nine samples the p95 is the slowest observation in a run.
+Check every quoted price against the independent bound outside the timer.
+The SDK's internal checks and the fork are timed. Initial construction is
+excluded. Only one rider in the checked-in snapshot was measured.
+
+| Query | p50 ms | p95 ms |
+| --- | ---: | ---: |
+| Prices plus one plan | 3.93 | 4.95 |
+| All 1,152 plans | 34.46 | 38.81 |
+| Separate uncached single preview | 4.46 | 7.23 |
+| Repeated preview on the same rider | 0.026 | 0.036 |
+
+The price menu and the single preview are separate measurement loops with
+different warm-up conditions. The original uncached miss is recorded below.
+The menu result supports delaying witness construction when an interface
+only needs one. It does not establish a frame rate or a speedup over a
+competitor offering the same compact operation.
+
+### Branches and budget queries
+
+Run `npm run bench:branches`. One development run of the [driver](../sdk/bench/branches.mjs)
+gave the following measurements.
+
+- 1,000 independent single-lock alternatives from a shared 96 × 128 assignment
+  took 112.54 ms total and 0.131 ms p95 after 20 warm-ups. Rebuilding took
+  311.23 ms total and 0.359 ms p95. Timers include independent verification.
+  Creating the initial shared plan took 1.99 ms separately.
+- Pricing 10,000 workers for one of 64 tasks and returning one witness took
+  1.75 ms p95 over 50 calls after five warm-ups. This simple synthetic case
+  has a closed-form oracle. Its check and 7.13 ms setup are excluded.
+- With 10,000 recipients and 160,000 increments, construction took 20.69 ms
+  and indexing 2.26 ms. A batch of 100,000 value lookups took 6.93 ms.
+  The corresponding 100,000 minimum-spend queries took 17.45 ms. The closed-form
+  check runs outside these batch timers. Returning all 10,000 checked amounts
+  took 0.225 ms p95 over 100 solves. The scalar queries return much less data.
+
+### Native assignment and cover
+
+Follow the [Rust preview instructions](../crates/sundial-live/README.md).
+At `5757a8e` the driver matched 512 parsed replies and checked 512 separate
+native certificates with the standalone verifier. The 803,232-byte release
+binary and the Node tool each solved the full Balanced request with six locks
+and all bounded repairs. Fresh median was 2.35 ms Rust versus 29.46 ms Node.
+Resident p95 was 0.383 ms Rust versus 0.908 ms Node. This single run used 21
+fresh processes and 100 timed resident requests after 10 warm-ups. Timers
+include I/O and internal checks. Independent driver checks run separately.
+The comparison applies to this shared subset. It excludes the new Node-only
+structural edits, branches and budget engine.
+
+## Original language experiment
+
+The original [language decision](../DECISIONS.md) used a cost-only calculation.
+The full checked command comparison is above.
 
 [The same standby calculation](../sdk/bench/standby.mjs) prices all 66 possible single absences on the Balanced synthetic roster with at most one additional move. Each layer works back from spare workers. In these fixtures every off-diagonal move has positive extra cost, so a cheapest chain cannot revisit a worker. The diagonal base, six fixed posts and precomputed eligibility matrix are shared. Each implementation returns the cheapest additional cost per absence. All values are checked against each other and the full SDK. This omits eligibility generation, initial assignment, per-candidate plans and verification inside the timer.
 
@@ -193,8 +274,8 @@ workspace suite skips hardware-gated tests.
 
 - Trace an actual browser from input event to presented frame. Include model setup,
   checking, worker messages, paint and any stale or dropped frames.
-- Compare a complete Rust request with the Node command over identical fixtures.
-  Include one-edit builds, cold starts, resident use, peak memory and artifact size.
+- Measure peak memory over sustained branching, plus comparable native and
+  Wasm builds if a second integration needs them.
 - Test a strong native CPU solver and a production GPU solver on equivalent LPs.
   Report device and transfer costs and use the same independent quality criteria.
 - Record first-use integrations and held-out disruptions separately from solver

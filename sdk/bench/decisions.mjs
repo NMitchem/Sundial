@@ -72,19 +72,15 @@ export function compareDecisions(work) {
   const m = slots.length, edits = trace(tasks.length, m, costs);
   const locks = new Map();
   let banned = -1;
-  function build(fixLocks) {
-    const plan = assignment({
+  function build() {
+    return assignment({
       tasks, slots,
       cost(task, slot) {
         const i = Number(task), j = Number(slot), edge = i * m + j;
-        if (fixLocks && locks.has(i) && locks.get(i) !== j) return null;
+        if (locks.has(i) && locks.get(i) !== j) return null;
         return edge === banned ? null : costs[edge];
       },
     });
-    if (!fixLocks) {
-      for (const [i, j] of locks) assert.equal(plan.lock(tasks[i], slots[j]).status, "optimal");
-    }
-    return plan;
   }
 
   const lp = work.highs((model, edit) => {
@@ -92,16 +88,15 @@ export function compareDecisions(work) {
     const [op, edge] = edit;
     model.changeColBounds(edge, op === "lock" ? 1 : 0, op === "ban" ? 0 : 1);
   });
-  let live = build(false);
+  const live = build();
   const methods = {
     live([op, edge]) {
       const task = tasks[Math.floor(edge / m)];
       if (op === "lock") return live.lock(task, slots[edge % m]);
       if (op === "unlock") return live.unlock(task);
-      live = build(false);
-      return live.solve();
+      return live.setCost(task, slots[edge % m], op === "ban" ? null : costs[edge]);
     },
-    rebuild: () => build(true).solve(),
+    rebuild: () => build().solve(),
     highs: (edit) => lp.solve(edit),
   };
   const order = Object.keys(methods);
@@ -135,7 +130,7 @@ export function compareDecisions(work) {
     lp.dispose();
   }
   assert.equal(samples.length, 3000);
-  console.log("1,000 edits, 48 × 64 assignment. Milliseconds including independent optimality checks.");
+  console.log(`1,000 edits, ${tasks.length} × ${slots.length} assignment. Milliseconds including independent optimality checks.`);
   const rows = [];
   for (const method of Object.keys(methods)) {
     const all = samples.filter((x) => x.method === method);

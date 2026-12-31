@@ -29,6 +29,12 @@ export interface AllocationPlan<Id extends string = string> {
   readonly range: BudgetRange;
   /** Spend exactly budget units, even when remaining gains are negative. */
   solve(budget: number): AllocationResult;
+  /** Independent budget cursor over the same immutable gains and index. */
+  fork(): AllocationPlan<Id>;
+  /** Optimal value only. The first query indexes all feasible budgets. */
+  valueAt(budget: number): number;
+  /** Least feasible spend attaining at least target, or null if impossible. */
+  minBudget(target: number): number | null;
   /** Evaluate a different budget without moving the solve cursor. */
   preview(budget: number): AllocationResult;
   /** Signed changes from one budget to another, in input order. */
@@ -147,7 +153,26 @@ export function allocation<const Id extends string>(
     prices[k] = offers[k].gain;
   }
   const range = Object.freeze({ min: minimum, max: minimum + offers.length });
-  let current: AllocationResult | undefined;
+  let totals: Float64Array | undefined;
+  let peak = 0;
+  // Check every prefix once, on demand. With diminishing returns, the
+  // globally ordered merge of all valid next units is optimal at each step.
+  function indexValues() {
+    if (totals) return totals;
+    const values = new Float64Array(prices.length + 1);
+    const counts = rows.map((r) => r.min);
+    values[0] = baseValue;
+    for (let k = 0; k < prices.length; k++) {
+      const i = owners[k], a = counts[i]++, prefix = rows[i].prefix;
+      if ((k > 0 && prices[k - 1] < prices[k]) || prices[k] !== prefix[a + 1] - prefix[a]) {
+        throw new Error("Allocation value index failed verification");
+      }
+      values[k + 1] = values[k] + prices[k];
+      if (prices[k] > 0) peak = k + 1;
+    }
+    if (rows.some((r, i) => counts[i] !== r.prefix.length - 1)) throw new Error("Incomplete value index");
+    return (totals = values);
+  }
 
   function position(budget: number): number {
     const k = integer(budget, "budget") - minimum;
@@ -157,7 +182,7 @@ export function allocation<const Id extends string>(
     return k;
   }
 
-  function preview(budget: number): AllocationResult {
+  function preview(budget: number, current?: AllocationResult): AllocationResult {
     const target = position(budget);
     if (current?.budget === budget) return current;
     const amounts = current ? Array.from(current.amounts) : rows.map((row) => row.min);
@@ -185,25 +210,45 @@ export function allocation<const Id extends string>(
     });
   }
 
-  return Object.freeze({
-    range,
-    solve(budget: number) {
-      current = preview(budget);
-      return current;
-    },
-    preview,
-    impact(from: number, to: number) {
-      const a = preview(from),
-        b = preview(to);
-      const deltaAmounts = b.amounts.map((amount, i) => amount - a.amounts[i]);
-      return Object.freeze({ deltaValue: b.value - a.value, deltaAmounts: Object.freeze(deltaAmounts) });
-    },
-    explain(budget: number) {
-      const k = position(budget);
-      return Object.freeze({
-        next: k < prices.length ? rows[owners[k]].id : null,
-        last: k > 0 ? rows[owners[k - 1]].id : null,
-      });
-    },
-  });
+  function cursor(current?: AllocationResult): AllocationPlan<Id> {
+    return Object.freeze({
+      range,
+      solve(budget: number) {
+        current = preview(budget, current);
+        return current;
+      },
+      fork: () => cursor(current),
+      valueAt(budget: number) {
+        const k = position(budget);
+        return indexValues()[k];
+      },
+      minBudget(target: number) {
+        integer(target, "target");
+        const values = indexValues();
+        if (values[peak] < target) return null;
+        let lo = 0, hi = peak;
+        while (lo < hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (values[mid] < target) lo = mid + 1;
+          else hi = mid;
+        }
+        return minimum + lo;
+      },
+      preview: (budget: number) => preview(budget, current),
+      impact(from: number, to: number) {
+        const a = preview(from, current),
+          b = preview(to, current);
+        const deltaAmounts = b.amounts.map((amount, i) => amount - a.amounts[i]);
+        return Object.freeze({ deltaValue: b.value - a.value, deltaAmounts: Object.freeze(deltaAmounts) });
+      },
+      explain(budget: number) {
+        const k = position(budget);
+        return Object.freeze({
+          next: k < prices.length ? rows[owners[k]].id : null,
+          last: k > 0 ? rows[owners[k - 1]].id : null,
+        });
+      },
+    });
+  }
+  return cursor();
 }

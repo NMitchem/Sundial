@@ -120,3 +120,21 @@ Give fresh agents a staffing incident, a shared compute budget and a booking pro
 The strongest evidence is an outside application that keeps the feature after a trial. Ask for cases where an operator declined a mathematically feasible suggestion and record the missing rule. Count outcomes in which a tiny custom function is easier to maintain.
 
 **Falsifier.** If agents produce equally correct integrations with existing tools at comparable cost, the distribution problem remains. Do not treat stars, download counts, synthetic savings or our own examples as usage. The [1.0 evaluation](PLAN.md) tests a technical claim. Commercial demand requires separate evidence.
+
+## December 31 follow-up · A conversation about a repair
+
+The [published roster comparison](NEIGHBORS.md#published-roster-repair)
+makes the sequence of questions a natural unit of evaluation. In our
+[small replay](sdk/bench/dialogue.mjs), an absence raises the best plan
+from 277 to 285. Five successive refusals yield 289, 292, 293, 298 and
+a verified shortage. Each refusal forbids just that pairing. The checker
+uses a separate copy of the input and verifies each proposed substitution
+under its own lock. Restoring any one refusal rescues the schedule.
+
+Next, compare a ward with real interactions across days. Hold the published
+plan, disruption prices, immutable rules and time limits fixed. Record
+the fraction of answers proved by a dual bound, the fraction needing
+integer search, and unresolved outcomes. Compare explanation length only
+when the same rules count as one reason. Test an alternative minimal
+explanation with different commitments before claiming a shortest reason.
+We have yet to run the external campaign.

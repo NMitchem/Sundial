@@ -54,5 +54,9 @@ jobs:
           cache-dependency-path: sdk/package-lock.json
       - run: npm ci
       - run: npm test
+      - run: node bench/dialogue.mjs
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --locked --release -p sundial-live
+      - run: node bench/native-cover.mjs --parity-only
       - run: npm run test:browser
       - run: npm pack --dry-run

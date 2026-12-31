@@ -67,7 +67,7 @@ function bounds(seed) {
     }
   const forced = slots.map((_, j) => common + costs[q][j] - price[j]);
   const unconstrained = Math.min(...forced);
-  return function verify(plan, slot) {
+  function verify(plan, slot) {
     assert.equal(plan.status, "optimal");
     assert.equal(plan.pairs.length, n);
     const taken = new Set();
@@ -85,7 +85,8 @@ function bounds(seed) {
     }
     assert.equal(sum, plan.cost);
     assert.equal(sum, slot === undefined ? unconstrained : forced[slot]);
-  };
+  }
+  return { verify, forced };
 }
 
 console.log(`Node ${process.version} on ${cpus()[0]?.model} (${process.arch})`);
@@ -100,7 +101,7 @@ console.log(
 const fresh = [],
   firstQuery = [],
   repeats = [];
-let verify;
+let verify, forced, calibrated;
 for (let trial = -1; trial < 9; trial++) {
   const t = performance.now();
   const plan = assignment({ tasks, slots, cost });
@@ -112,7 +113,8 @@ for (let trial = -1; trial < 9; trial++) {
     fresh.push(built - t);
     firstQuery.push(ready - built);
   } else {
-    verify = bounds(base);
+    ({verify, forced} = bounds(base));
+    calibrated = plan;
     console.log(`Base ${base.cost} ft. Requiring rider ${q} → cab ${first} yields ${preview.cost} ft.`);
   }
   verify(base);
@@ -137,3 +139,32 @@ console.table(
     return { phase, samples: times.length, "p50 ms": q(0.5), "p95 ms": q(0.95) };
   }),
 );
+
+// Two APIs for the same consumer: show all prices and inspect one complete
+// plan. Each fork starts without cached paths. Check every displayed price.
+const menus = { pricesAndPreview: [], fullOptions: [] };
+for (let i = -1; i < 9; i++) {
+  const order = Object.keys(menus);
+  if (i % 2) order.reverse();
+  for (const method of order) {
+    const t = performance.now();
+    const branch = calibrated.fork();
+    const compact = method === "pricesAndPreview";
+    const choices = compact ? branch.prices(tasks[q]) : branch.options(tasks[q]);
+    const selected = compact ? branch.preview(tasks[q], slots[first]) : choices[first];
+    const ms = performance.now() - t;
+    if (i >= 0) menus[method].push(ms);
+    verify(selected, first);
+    assert.equal(choices.length, slots.length);
+    for (const [j, item] of choices.entries()) {
+      assert.equal(item.slot, slots[j]);
+      assert.equal(item.cost, forced[j]);
+      assert.equal(item.extraCost, forced[j] - calibrated.solve().cost);
+    }
+  }
+}
+console.log("Price every cab and inspect one plan, including fork, uncached. External oracle excluded.");
+console.table(Object.entries(menus).map(([method, times]) => {
+  times.sort((a, b) => a - b);
+  return { method, samples: times.length, "p50 ms": times[4].toFixed(4), "p95 ms": times[8].toFixed(4) };
+}));

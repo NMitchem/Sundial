@@ -35,3 +35,47 @@ Replayed the CPU and native comparison harnesses against `42805d4`. The second t
 The default Rust workspace suite passed. The SDK's original 29 tests passed. A guide regression test now runs five documented requests and a price edit through the built command. The offline demo builds, but browser frame timing, real browser interaction checks in this environment, hardware WebGPU timings and unassisted integrations remain open.
 
 **Next.** Freeze the cover fixtures and tie behavior before implementing the small Rust command. In parallel, observe an outside agent using the current package and try to break its assumptions with a feasible, suboptimal roster.
+
+## 2026-12-31 · M4–M6 · Reuse, proof and repair
+
+- **M4.** `91afb78` adds a [CPU-only Rust preview](../crates/sundial-live/README.md).
+  The new command lowered fresh and resident time on a full bounded-cover
+  request. Keep the native subset explicit until an outside consumer needs
+  more operations. The existing GPU solver remains independent.
+- **M5.** `108cf6e` replaces eligibility rebuilds with one-row repair. Live
+  now beats rebuilding on the [mixed trace](BENCH.md#persistent-edits).
+  It missed the 3× p95 target on the original size and reached it on the
+  larger variant. Both came from the same generator. `94b7305` adds
+  Dispatch, where the lowest bid costs the fleet 14 more. The simulated
+  DOM interaction passed. Local Chrome exited before launch, so the
+  rendered interaction and frame rate still need a real device.
+- **M6.** `a458e85` prices one permitted rule change on published assignments
+  with up to 12 workers. `5757a8e` adds portable assignment proofs and an
+  original [refusal sequence](../sdk/bench/dialogue.mjs) inspired by
+  [Exp_NR_Repair](../NEIGHBORS.md#published-roster-repair). The independent
+  checker accepted 512 native certificates. The five-refusal replay checked
+  15 proposals and established that each refusal was necessary for the
+  final shortage. It concerned one post in one wave.
+
+**Next.** Obtain a held-out sequence with accepted and rejected proposals.
+Compare a retained general solver on the same objective, rules and evidence
+requirements. Record live memory, failed updates and latency through
+verification. An outside integration and a real operational budget remain
+the most important missing evidence.
+
+## 2026-12-31 · M5 · Find a workload where the baseline is slow
+
+The synthetic traces finish in milliseconds under every method, so they
+cannot show that reuse makes anything newly practical. The published results
+of [Exp_NR_Repair](../NEIGHBORS.md#published-roster-repair) take 1.9 to 5.6
+seconds at p95 to bound the cost of involving every nurse, on its Family A
+wards of 60 or more. The Lisbon instances are public without a stated
+licence. The same question takes 214 ms at p95 on the 32-nurse unit there.
+We read the results and have not rerun them.
+
+A replay of three runs per size at `04027c2` put Live 2.26× ahead of
+rebuilding at p95 on the original trace and 3.02× on the larger one. A
+reviewer's rerun gave 2.23× and 2.95×, so treat the 3× target as unmet.
+
+**Next.** Ask someone who runs a roster what delay they would accept. Then
+encode the multi-day rules for one Lisbon case and compare every answer.
