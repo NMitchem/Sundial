@@ -79,9 +79,13 @@ Retain prices, paths or another justified summary. Compare against a fresh speci
 
 ## M6 · Counterfactual optimization [research alongside M4]
 
-**2026-12-31.** The [small repair oracle](docs/repair.md) compares zero, one and two moves on arbitrary published assignments. An independent [refusal replay](sdk/bench/dialogue.mjs) checks five successive refusals and all 15 proposed substitutions against trusted inputs. [Exp_NR_Repair](NEIGHBORS.md#published-roster-repair) is a strong baseline for the next experiment. Ask dispatchers which edits they would authorize, including cases where leaving a post open is preferable to displacing someone. Keep this separate from the narrower contract of the current `cover` operation.
+**2026-12-31.** The [small repair oracle](docs/repair.md) compares zero, one and two moves on arbitrary published assignments. Our [refusal replay](sdk/bench/dialogue.mjs) checks five successive refusals and 15 proposed substitutions. Every refusal raises cost or prevents cover. In the [published simulation](NEIGHBORS.md#what-happens-when-someone-says-no), about two thirds of first refusals left the minimum cost unchanged.
 
-**Depends on** explicit edits, a cost for each permitted change and independently checked outcomes. Start with a real published roster that can be feasible yet suboptimal. Ask which single additional qualification, release or hour would make a requested outcome possible. Preserve all rules the caller marked immutable.
+**Depends on** a real published roster that may be suboptimal, a cost for each permitted edit and independently checked outcomes. Ask dispatchers which edits they would authorize and when they would leave a post open. Preserve immutable rules. Keep these experiments separate from the current `cover` contract.
+
+1. **Can we restore coverage?** Find the cheapest permitted qualification, lock release or extra hour that makes the requested outcome feasible. Start with one edit.
+2. **Which changes can we decline?** Keep prior refusals in force. For each proposed change, show a checked alternative at the same cost, the minimum extra cost with a plan, a proof that refusal prevents cover, or an unresolved result. Reprice after each refusal. Test two individually free refusals that cost extra together.
+3. **What would make the preferred outcome optimal?** Try the [bounded experiment](NEIGHBORS.md#when-does-a-preferred-outcome-win) only for inputs the caller can change. Distinguish an outcome that ties for best from one required in every optimum. Check the smallest edit against enumeration before considering an SDK operation.
 
 **Exit.** Return an executable change, a repaired plan and a bound on the price of the cheapest allowed change. Match exhaustive search on small instances and a general integer model on larger checked ones. Beat direct replacement on at least one independently supplied incident under its actual rules. If the edit costs cannot be defended, show tradeoffs in separate units. If users cannot act on the changes, stop expanding that domain.
 

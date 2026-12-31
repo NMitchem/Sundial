@@ -87,8 +87,8 @@ possible sets would require a separate argument.
 
 The repository describes 120 Wickert cases in Family B and 68 Lisbon cases
 in Family C. It directs readers to obtain the source instances separately.
-We read the documentation and repair implementation. We have not reproduced
-its campaign or imported any of its data. Our [five-refusal replay](sdk/bench/dialogue.mjs)
+We analyzed the published tables and code. We have not rerun the campaign
+or bundled its data. Our [five-refusal replay](sdk/bench/dialogue.mjs)
 is an original single-wave assignment. It lacks their multi-day rules and
 optimizes the total assignment cost under explicit restrictions.
 
@@ -117,6 +117,63 @@ Use their method as a baseline wherever the same commitments, allowed moves,
 objective and evidence can be represented. Count model setup, proof size,
 checking, every follow-up and unanswered requests. A claim about the
 usefulness of a cross-domain SDK still requires outside integrations.
+
+### What happens when someone says no?
+
+The [experiment](https://github.com/MadBezoui/Exp_NR_Repair/blob/a2b44db917/code/duality/run.py)
+randomly picks one proposed change to a nurse's day and requires the next
+repair to keep the original commitment. Earlier refusals stay in force for
+up to five rounds. In the [published dialogue](https://github.com/MadBezoui/Exp_NR_Repair/blob/a2b44db917/results/duality/dialogue.csv),
+filter to `step = 1` and compare each optimal `cost` with `first`, the initial
+repair cost. Of 1,598 first refusals, **1,056 preserved the minimum cost**, 531
+raised it and 11 made repair infeasible. These are simulated requests.
+The counts tell us how often this experiment found another equally good
+repair. They cannot tell us which changes people would actually decline.
+
+Across all 7,854 follow-ups, the nearest-rank median of `time` was 7.2 ms
+and p95 was 1.35 s. The [timer](https://github.com/MadBezoui/Exp_NR_Repair/blob/a2b44db917/code/duality/repair.py)
+covers the update and solve on a retained model. The caller checks the
+result separately. For M6, measure through verification and keep unresolved
+requests in the denominator.
+
+## When does a preferred outcome win?
+
+[XOPT](https://github.com/MadBezoui/Counterfactuals_Planning) searches for
+the cheapest changes to costs or capacities that make a desired property
+hold in an optimal plan. It limits which inputs and how many periods can
+change. Borrow the question for [M6](PLAN.md) and start with one input.
+
+In the [Door example](sdk/bench/dialogue.mjs), after Jo calls out and before
+any refusals, Bea can already cover Door. Her best full plan costs 289.
+Alex's costs 285. Allow only a whole-unit reduction in Bea's Door cost.
+
+| Reduction | Who can cover Door in an optimal plan? | Best total |
+| ---: | --- | ---: |
+| 0–3 | Alex | 285 |
+| 4 | Alex or Bea | 285 |
+| 5 | Bea | 284 |
+
+At 4, refusing either person for Door alone costs nothing. Refusing both
+puts Cy at Door and raises the total to 292. Adding the individual prices
+would miss the increase of 7.
+
+For each allowed edit, compare the best plan with Bea at Door to the best
+plan excluding her. A tie proves she can be chosen. A strict win or proven
+infeasibility without her makes her necessary, provided her plan is feasible.
+Check every smaller edit before claiming the minimum. A solver's tie-breaking
+rule alone cannot establish necessity.
+
+### What should the verifier check?
+
+- In [certified allocation](https://github.com/MadBezoui/certified-rmp-allocation),
+  exact arithmetic established a lower preference ranking in 40 of 55
+  previously uncertified cases. Replay close comparisons in the original
+  units before claiming an outcome is necessary.
+- In [TRACE-CSP](https://github.com/MadBezoui/trace-csp), a verifier allowed
+  changes every 10 seconds while the simulator held the first command for
+  30 seconds. The authors corrected the mismatch and reran the evaluation.
+  Check that the host applies the same change for the same duration the
+  proof assumes.
 
 ## Agent access
 
