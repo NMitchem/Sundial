@@ -75,6 +75,17 @@ function parity() {
     const { task, slot } = queries[0];
     assert(verifyAssignment(model, [[task, slot]], certs[i].results[1]), "Invalid native proof at " + i);
   }
+  const wire = (cost, query) =>
+    `{"version":1,"model":{"kind":"assignment","tasks":["A"],"slots":["C","D"],"costs":[[${cost},2]]},"queries":[${query}]}`;
+  const forms = [
+    wire("-0", '{"op":"solve"}'), wire("1", '{"op":"cover","task":"A","maxMoves":-0}'),
+    wire("1", '["solve"]'), wire("1", '["lock","A","C"]'), wire("1", '"solve"'), wire("1", "null"),
+  ].join("\n") + "\n";
+  const [js, rs] = [engines.node, engines.rust].map((engine) => call(engine, forms).replies);
+  for (const [i, reply] of rs.entries()) {
+    if (js[i].ok) assert.deepEqual(reply, js[i], "Wire form " + i);
+    else assert.equal(reply.error?.code, js[i].error.code, "Wire form " + i);
+  }
   console.log(certs.length, "native proofs accepted by standalone verifier");
   console.log(lines.length, "matched request lines:", passed, "successful,", lines.length - passed, "rejected locks");
 }

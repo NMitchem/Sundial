@@ -57,6 +57,8 @@ fn strict_wire_format_and_safe_arithmetic() {
         ("/queries", json!([])),
         ("/queries/0", json!({"op":"solve","extra":true})),
         ("/queries/0", json!({"op":"options","task":"Door"})),
+        ("/queries/0", json!(["solve"])),
+        ("/queries/0", json!(["lock", "Door", "Jo"])),
         ("/queries/2/maxMoves", json!(-1)),
         ("/queries/2/maxMoves", json!(1_u64 << 53)),
         ("/model/tasks/0", json!("Desk")),
@@ -79,6 +81,15 @@ fn strict_wire_format_and_safe_arithmetic() {
     req["model"]["costs"] = json!([[-limit, limit, null], [null, -limit, limit]]);
     req["queries"][2]["maxMoves"] = json!((1_u64 << 53) - 1);
     assert_eq!(execute(&req)["results"][2][0]["extraCost"], 4 * limit);
+}
+
+#[test]
+fn negative_zero_is_an_integer() {
+    let line = r#"{"version":1,"model":{"kind":"assignment","tasks":["A"],"slots":["C","D"],"costs":[[-0,2]]},"queries":[{"op":"solve"},{"op":"cover","task":"A","maxMoves":-0}]}"#;
+    let reply: Value = serde_json::from_str(&answer(line).json).unwrap();
+    assert_eq!(reply["results"][0]["cost"], 0, "{reply}");
+    assert_eq!(reply["results"][1][0]["maxMoves"], 0);
+    assert!(!answer(&line.replace("-0,2", "1.0,2")).ok);
 }
 
 #[test]

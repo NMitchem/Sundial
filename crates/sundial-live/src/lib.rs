@@ -357,18 +357,34 @@ pub struct Reply {
     pub json: String,
 }
 
+// serde_json reads the integer literal -0 as a float.
+fn normalize_zero(value: &mut Value) {
+    match value {
+        Value::Number(n) if n.as_f64().is_some_and(|x| x == 0.0 && x.is_sign_negative()) => {
+            *value = 0.into();
+        }
+        Value::Array(items) => items.iter_mut().for_each(normalize_zero),
+        Value::Object(fields) => fields.values_mut().for_each(normalize_zero),
+        _ => {}
+    }
+}
+
 fn parse(line: &str) -> Result<Request, Value> {
-    let input: Value = serde_json::from_str(line)
+    let mut input: Value = serde_json::from_str(line)
         .map_err(|e| json!({"phase":"parse","code":"INVALID_JSON","message":e.to_string()}))?;
+    normalize_zero(&mut input);
     // Serde also accepts positional arrays as structs and maps as unit enums.
     // The wire format accepts only named fields and a scalar detail string.
     if !input.is_object()
         || !input["model"].is_object()
         || input.get("detail").is_some_and(|d| !d.is_string())
+        || input["queries"]
+            .as_array()
+            .is_some_and(|queries| queries.iter().any(|q| !q.is_object()))
     {
         return Err(invalid(
             "validate",
-            "Expected a request object, model object and optional detail string",
+            "Expected request, model and query objects and an optional detail string",
         ));
     }
     serde_json::from_value(input).map_err(|e| invalid("validate", &e.to_string()))
