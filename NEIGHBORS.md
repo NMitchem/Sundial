@@ -70,7 +70,7 @@ The hypothesis to test is whether agents need an inexpensive local answer for **
 ## Agent access
 
 [AgentSolve](https://agentsolve.io/) offers a hosted marketplace where agents submit
-jobs and pay per solve. Its [problem schemas and verification rules](https://agentsolve.io/docs/problem-classes)
+work and pay per job. Its [problem schemas and verification rules](https://agentsolve.io/docs/problem-classes)
 include both assignment and rostering, with separate operations for solving and
 checking a submitted plan. The assignment verifier checks eligibility, capacity,
 unique assignments and the exact objective. Recomputing the cost of one plan
