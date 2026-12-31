@@ -63,11 +63,29 @@ cannot establish a 60 fps interaction.
 
 [Fivexer](https://5xer.com/features/shift-cover/) ranks cover candidates, lists the rule behind each exclusion and promises that "unaffected shifts are never touched". That promise is a direct challenge to chained repairs. Dispatchers may prefer an uncovered post to a second disrupted person, so ask them before expanding `cover`.
 
-Agents can already call general solvers. [CHUK MCP Solver](https://github.com/chrishayuk/chuk-mcp-solver) exposes CP-SAT scheduling and assignment and reports an optimality gap. Its repository was archived in September 2026. [OptimEngine](https://glama.ai/mcp/servers/MicheleCampi/optim-engine) adds one-at-a-time sensitivity analysis. Its hosted deployment was shut down in October 2026. Neither page describes pricing every replacement or repairing an existing plan. That is consistent with an open gap and with weak demand.
-
 Repairing a disrupted roster is an established research problem. [Wickert, Smet and Vanden Berghe](https://www.econbiz.de/Record/the-nurse-rerostering-problem-strategies-for-reconstructing-disrupted-schedules/10011991234) study nurse rerostering on adapted competition instances and rosters from a Lisbon hospital. We have read only the listing. Check whether the instances are public before planning around them.
 
 The hypothesis to test is whether agents need an inexpensive local answer for **every** feasible replacement, including the cheapest full plan at a specified disruption limit. Neither the novelty of this workflow nor willingness to pay follows from public feature lists or synthetic results. Compare it against real accepted and rejected substitutions with live constraints before generalizing it to a roster product.
+
+## Agent access
+
+[AgentSolve](https://agentsolve.io/) offers a hosted marketplace where agents submit
+jobs and pay per solve. Its [problem schemas and verification rules](https://agentsolve.io/docs/problem-classes)
+include both assignment and rostering, with separate operations for solving and
+checking a submitted plan. The assignment verifier checks eligibility, capacity,
+unique assignments and the exact objective. Recomputing the cost of one plan
+leaves two further questions open. Could a cheaper plan exist? Did the answer
+omit a feasible alternative?
+
+Include AgentSolve in the [independent evaluation](PLAN.md) wherever the models
+overlap. Give each agent the same starting problem and sequence of revisions.
+Record time to first correct integration, cost per checked revision, total fees,
+network latency and the strongest claim each answer supports. A hosted service
+could win if it saves enough integration work. We have reviewed the documentation
+only. The [local benchmark](docs/BENCH.md#one-thousand-related-decisions) tests
+reuse against rebuilding and persistent HiGHS.
+
+Agents can already call general solvers. [CHUK MCP Solver](https://github.com/chrishayuk/chuk-mcp-solver) exposes CP-SAT scheduling and assignment and reports an optimality gap. Its repository was archived in September 2026. [OptimEngine](https://glama.ai/mcp/servers/MicheleCampi/optim-engine) adds one-at-a-time sensitivity analysis. Its hosted deployment was shut down in October 2026. Neither page describes pricing every replacement or repairing an existing plan. That is consistent with an open gap and with weak demand.
 
 ## The comparison worth running next
 

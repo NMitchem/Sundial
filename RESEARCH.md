@@ -12,6 +12,33 @@ Keep a proof of the mapping in both directions. A plan feasible in the original 
 
 ## B · How much of the next solve is already known?
 
+### The cost of the thousandth question
+
+**Start with the [mixed edit trace](docs/BENCH.md#one-thousand-related-decisions).**
+Keeping the plan alive saved total time, yet rebuilding won at p95. Which
+part of the cost can we avoid when a worker loses a qualification?
+
+1. Remove an unused eligible edge. The old optimal plan remains feasible
+   and the feasible set only shrank. Check that the old bound still holds.
+2. Remove a chosen edge. Attempt to repair the displaced assignment and
+   its prices. Include cases where no completion exists.
+3. Restore an edge. The old plan is feasible, but the new pairing might
+   make it suboptimal. Check its dual inequality and repair any violation
+   before claiming optimality.
+
+Replay those edits over 1, 10, 100, 1,000 and 10,000 related questions.
+Compare a direct rebuild, the existing SDK, a persistent general solver
+and the proposed reuse strategy. Keep the first answer, cumulative cost
+including setup and p95 by edit type. Track how much time goes to
+invalidation, solving, producing the answer and checking it. Report peak
+memory and the first query count where retaining state pays for itself.
+
+**Falsifier.** Test the policy on held-out sequences with repeated edits,
+unrelated workers and bursts that invalidate most of the model. A policy
+that only wins on the development trace should stay experimental. If all
+methods meet the caller's budget, identify a harder real application
+before claiming that reuse enables a new feature.
+
 ### Completion and sensitivity
 
 [Régin's work on all-different filtering](https://cdn.aaai.org/AAAI/1994/AAAI94-055.pdf) motivates asking which edges can participate in a complete matching. Sundial also wants the cheapest completion per edge. Compare a feasibility filter, a fresh weighted solve per choice, the current shared path calculation and a persistent general solver. Vary the fraction of unavailable edges, number of locks, ties and surplus workers.
@@ -28,6 +55,13 @@ The [taxi trace](docs/BENCH.md) shows a large gap between first and repeated pre
 
 ### Repair beyond an optimal anchor
 
+Start this M6 investigation alongside the M4 port. Give the independent
+oracle a tiny published roster, a desired outcome and an explicit list of
+allowed edits with costs. First enumerate the allowed edits and all their
+completions. Record the cheapest successful change and a reason every
+cheaper edit fails. If no permitted edit works, say so. Include cases
+where an immutable constraint blocks an otherwise cheap repair.
+
 Use an independently supplied feasible assignment `a`, an absent worker and a cap `k`. For each possible first replacement, solve the original assignment with the absence, all other locks and `Σ(i ≠ q) (1 − x[i,a[i]]) ≤ k`. Minimize cost, then disruption at that cost. Compare exhaustive enumeration, a general integer solver and any specialized method. Use a second solve for the tie break to avoid arbitrary large penalty weights.
 
 Construct a counterexample with a direct replacement costing 5 extra and an unrelated two-post swap saving 8. With two other moves allowed the true change can be −3. A chain-only algorithm returns +5. Ask separately whether the dispatcher permits an unrelated swap. Changing that answer changes the problem.
@@ -37,6 +71,23 @@ Construct a counterexample with a direct replacement costing 5 extra and an unre
 ## C · Can a stranger check the result more cheaply than solving it?
 
 Separate three claims. A witness establishes feasibility. A matching dual or path bound can establish optimality. An assertion that *every* available replacement is listed also requires evidence for missing choices.
+
+### What does it cost to verify every alternative?
+
+For each revision, price every replacement under zero, one and two allowed
+extra moves. Compare three ways of verifying the set. Solve afresh with each
+candidate forced, check a separate witness and bound per candidate, or share
+one set of price labels across the answers for that revision. For each
+excluded candidate require a checkable obstruction or mark it unresolved.
+Test both a missing cheap option and a missing expensive but feasible one.
+Either omission invalidates a claim of completeness.
+
+Record time to the first verified option and to the complete verified set,
+evidence bytes, peak memory and total cost over the full trace. Repeat with
+a request for one selected plan after the prices arrive. Change a lock
+between these calls and require the stale selection to be rejected or
+recomputed. The current one-plan benchmark establishes a baseline for this
+experiment. It cannot settle the question of completeness.
 
 Build a checker from the public model and a proposed evidence format. Never import the solver's search or cached state into it. Corrupt one field at a time, including a slot, a unit, an objective sign, an omitted cheap candidate, a model revision and the permitted number of moves. Measure verification time and proof size against solving afresh. Use [the small enumeration tests](sdk/test/oracle.test.mjs) and [independent cover checks](sdk/test/cover-oracle.test.mjs) as a starting point.
 
