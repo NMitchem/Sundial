@@ -188,9 +188,8 @@ impl Model {
             while head < group.len() {
                 let i = group[head];
                 head += 1;
-                for s in 0..m {
+                for (s, &k) in old.owner.iter().enumerate() {
                     if self.eligible(fixed, i, s) {
-                        let k = old.owner[s];
                         check(k != NONE)?;
                         if !seen[k] {
                             seen[k] = true;
