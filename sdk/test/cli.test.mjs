@@ -107,3 +107,11 @@ test("compact budget queries preserve impossible targets and integer zero", () =
   }]);
   assert.deepEqual(reply.results, [0, { branch: "trial" }, 4, 2, { branch: "main" }, null]);
 });
+
+test("CLI exports checkable prices only with a complete witness", async () => {
+  const { verifyAssignment } = await import("sundial-live");
+  const queries = [{ op: "certificate" }];
+  const [a, b] = pipe([{ ...example, queries }, { ...example, queries, detail: "summary" }], 1);
+  assert(verifyAssignment(example.model, [], a.results[0]));
+  assert.equal(b.error.code, "INVALID_REQUEST");
+});

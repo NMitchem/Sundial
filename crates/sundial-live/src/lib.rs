@@ -50,6 +50,7 @@ struct Model {
 #[serde(tag = "op", rename_all = "lowercase", deny_unknown_fields)]
 enum Query {
     Solve {},
+    Certificate {},
     Locks {},
     Clear {},
     Lock {
@@ -90,6 +91,14 @@ struct Solution<'a> {
 #[serde(untagged)]
 enum Output<'a> {
     Solution(Solution<'a>),
+    Certificate {
+        #[serde(flatten)]
+        solution: Solution<'a>,
+        #[serde(rename = "rowPrices")]
+        row_prices: Vec<i64>,
+        #[serde(rename = "slotPrices")]
+        slot_prices: Vec<i64>,
+    },
     Conflict(Value),
     Cover(Vec<cover::Cover<'a>>),
     Locks(Vec<(&'a str, &'a str)>),
@@ -244,6 +253,23 @@ impl Request {
             let response = (|| -> Checked<Output<'_>> {
                 match query {
                     Query::Solve {} => model.describe(&state, &locks, full),
+                    Query::Certificate {} => {
+                        if !full {
+                            return Err("Certificates require full detail");
+                        }
+                        let checked = model.describe(&state, &locks, true)?;
+                        match (&state, checked) {
+                            (Anchor::Solution(a), Output::Solution(solution)) => {
+                                Ok(Output::Certificate {
+                                    solution,
+                                    row_prices: a.row.clone(),
+                                    slot_prices: a.col.clone(),
+                                })
+                            }
+                            (Anchor::Shortage(_), conflict @ Output::Conflict(_)) => Ok(conflict),
+                            _ => Err("Certificate and assignment disagree"),
+                        }
+                    }
                     Query::Clear {} => {
                         state = base.clone();
                         locks.fill(NONE);
@@ -295,7 +321,10 @@ impl Request {
                 }
             })()
             .map_err(|message| {
-                let code = if matches!(message, "Unknown task" | "Unknown slot") {
+                let code = if matches!(
+                    message,
+                    "Unknown task" | "Unknown slot" | "Certificates require full detail"
+                ) {
                     "INVALID_REQUEST"
                 } else {
                     "SOLVE_FAILED"

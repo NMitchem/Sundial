@@ -8,10 +8,11 @@ import { cpus } from "node:os";
 import { performance } from "node:perf_hooks";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { verifyAssignment } from "sundial-live/verify";
 import { roster, scenarios } from "./roster.mjs";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
-const native = process.argv[2] ?? fileURLToPath(new URL("../../target/release/sundial-live", import.meta.url));
+const native = process.argv.slice(2).find((arg) => arg !== "--parity-only") ?? fileURLToPath(new URL("../../target/release/sundial-live", import.meta.url));
 const engines = { node: [process.execPath, cli], rust: [native] };
 const door = JSON.parse(execFileSync(process.execPath, [cli, "--example"]));
 assert.deepEqual(JSON.parse(execFileSync(native, ["--example"])), door);
@@ -63,6 +64,18 @@ function parity() {
     if (reply.ok) passed++;
     else assert.equal(reply.error.code, "INFEASIBLE_LOCK");
   }
+  // Reuse the first forced home edge on each trace. This is supplied
+  // separately to the verifier so the native solver cannot weaken the lock.
+  const proofLines = lines.map(({ model, queries }) => ({
+    version: 1, model, queries: [queries[2], { op: "certificate" }],
+  }));
+  const certs = call(engines.rust, proofLines.map((x) => JSON.stringify(x)).join("\n") + "\n").replies;
+  assert.equal(certs.length, proofLines.length);
+  for (const [i, { model, queries }] of proofLines.entries()) {
+    const { task, slot } = queries[0];
+    assert(verifyAssignment(model, [[task, slot]], certs[i].results[1]), "Invalid native proof at " + i);
+  }
+  console.log(certs.length, "native proofs accepted by standalone verifier");
   console.log(lines.length, "matched request lines:", passed, "successful,", lines.length - passed, "rejected locks");
 }
 
@@ -114,6 +127,7 @@ async function measure(name, request) {
 
 console.log(process.version, cpus()[0]?.model, "native bytes", statSync(native).size);
 parity();
+if (process.argv.includes("--parity-only")) process.exit(0);
 console.log("ms p50 / p95, 21 fresh processes or 100 lines after 10 warm-ups. Includes I/O, excludes driver checks.");
 await measure("Door & Desk", door);
 const { tasks, slots, costs, closed } = roster(scenarios[1]);

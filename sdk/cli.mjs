@@ -45,6 +45,7 @@ const schema = {
       [
         ...common,
         ...branches,
+        op("certificate"),
         op("prices", { task: text }),
         op("setCost", { task: text, slot: text, cost: { oneOf: [int, { type: "null" }] } }),
         op("options", { task: text }),
@@ -171,6 +172,8 @@ function query(p, q) {
       return p.explain(q.budget);
     case "options":
       return p.options(q.task);
+    case "certificate":
+      return p.certificate();
     case "prices":
       return p.prices(q.task);
     case "setCost":
@@ -222,6 +225,9 @@ function answer(line) {
         plan = plans.get(q.name);
         results.push({ branch: q.name });
         continue;
+      }
+      if (q.op === "certificate" && req.detail === "summary") {
+        throw new TypeError("Certificates require full detail");
       }
       const result = query(plan, q);
       // A failed constraint cannot silently let later queries run against

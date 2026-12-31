@@ -204,3 +204,17 @@ fn all_three_by_four_graphs_against_exhaustive_repair() {
 fn id(v: &Value) -> usize {
     v.as_str().unwrap().parse().unwrap()
 }
+
+#[test]
+fn certificates_require_full_detail_and_preserve_shortages() {
+    let mut req = example();
+    req["queries"] = json!([{"op":"certificate"}]);
+    let proof = &execute(&req)["results"][0];
+    assert_eq!(proof["cost"], 190);
+    assert_eq!(proof["rowPrices"].as_array().unwrap().len(), 2);
+    assert_eq!(proof["slotPrices"].as_array().unwrap().len(), 3);
+    req["model"]["costs"][0] = json!([null, null, null]);
+    assert_eq!(execute(&req)["results"][0]["status"], "infeasible");
+    req["detail"] = json!("summary");
+    assert_eq!(execute(&req)["error"]["code"], "INVALID_REQUEST");
+}

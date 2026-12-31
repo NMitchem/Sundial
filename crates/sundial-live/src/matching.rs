@@ -13,8 +13,8 @@ pub(crate) enum Anchor {
 pub(crate) struct Matching {
     pub(crate) chosen: Vec<usize>,
     pub(crate) owner: Vec<usize>,
-    row: Vec<i64>,
-    col: Vec<i64>,
+    pub(crate) row: Vec<i64>,
+    pub(crate) col: Vec<i64>,
 }
 
 impl Model {

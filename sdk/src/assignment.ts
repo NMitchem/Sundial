@@ -49,6 +49,13 @@ export interface AssignmentCover<
   readonly moves: readonly { readonly task: T; readonly from: S; readonly to: S }[];
 }
 
+export type AssignmentCertificate<T extends string = string, S extends string = string> =
+  | AssignmentConflict<T, S>
+  | (AssignmentSolution<T, S> & {
+      readonly rowPrices: readonly number[];
+      readonly slotPrices: readonly number[];
+    });
+
 export interface AssignmentPrice<S extends string = string> {
   readonly slot: S;
   readonly cost: number;
@@ -57,6 +64,8 @@ export interface AssignmentPrice<S extends string = string> {
 
 export interface AssignmentPlan<T extends string = string, S extends string = string> {
   solve(): AssignmentResult<T, S>;
+  /** Export dual prices in input order, or the checked shortage for an infeasible model. */
+  certificate(): AssignmentCertificate<T, S>;
   /** Independent branch sharing immutable rows, matching and locks until the first edit. */
   fork(): AssignmentPlan<T, S>;
   /** Reprice a pairing or forbid it with null. An infeasible edit leaves the plan unchanged. */
@@ -698,6 +707,14 @@ function session<T extends string, S extends string>(
 
   return {
     solve: () => current.result,
+    certificate() {
+      if (!current.match) return current.result;
+      return Object.freeze({
+        ...current.result,
+        rowPrices: Object.freeze(Array.from(current.match.row)),
+        slotPrices: Object.freeze(Array.from(current.match.col)),
+      });
+    },
     fork: () => session(model, costs, magnitude, locks, current, base),
     setCost,
     prices(task) {
