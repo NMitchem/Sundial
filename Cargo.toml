@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/sundial-core", "crates/sundial-mps", "crates/sundial-cli", "crates/sundial-web"]
+members = ["crates/sundial-core", "crates/sundial-mps", "crates/sundial-cli", "crates/sundial-web", "crates/sundial-live"]
 
 [workspace.package]
 version = "0.1.0"

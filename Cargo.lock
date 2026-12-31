@@ -999,6 +999,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "sundial-live"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sundial-lp"
 version = "0.1.0"
 dependencies = [
