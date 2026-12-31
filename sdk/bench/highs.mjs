@@ -6,6 +6,7 @@ import { cpus } from "node:os";
 import { performance } from "node:perf_hooks";
 import loadHighs from "highs";
 import { allocation, assignment } from "../dist/index.js";
+import { compareDecisions } from "./decisions.mjs";
 
 const start = performance.now();
 const highs = await loadHighs();
@@ -14,7 +15,7 @@ console.log(
   `HiGHS ${highs.version.string} Wasm load ${(performance.now() - start).toFixed(2)} ms, excluded from solves`,
 );
 console.log("HiGHS uses persistent simplex with presolve off. Both LPs admit integral vertices.");
-console.log("Fresh = construct and solve. Edits = change bounds on the same model and solve.");
+console.log("First two comparisons: fresh = construct and solve. Edits = change bounds on the same model and solve.");
 console.log("Both include plan extraction. Excludes generated fixtures, external checks, disposal and UI.");
 console.log("Milliseconds, p50/p95 over 15 fresh models and 100 edits after 5 warmups each.");
 
@@ -116,6 +117,7 @@ function assignmentCase(n, m) {
   });
   const cost = (t, s) => costs[Number(t) * m + Number(s)];
   return {
+    tasks, slots, costs,
     name: `Assignment, ${n} tasks × ${m} slots (${n * m} LP columns), replace task 0's lock`,
     first: null,
     edit: (i) => (i * 17) % m,
@@ -123,7 +125,7 @@ function assignmentCase(n, m) {
       const plan = assignment({ tasks, slots, cost });
       return { solve: (slot) => (slot === null ? plan.solve() : plan.lock(tasks[0], slots[slot])) };
     },
-    highs() {
+    highs(change) {
       let old = null;
       // Each edge contributes 1 to a task equality and a slot capacity.
       const indices = new Int32Array(2 * n * m);
@@ -149,11 +151,11 @@ function assignmentCase(n, m) {
             values: vector(indices.length, 1),
           },
         },
-        (model, slot) => {
+        change ?? ((model, slot) => {
           if (old !== null) model.changeColBounds(old, 0, 1);
           if (slot !== null) model.changeColBounds(slot, 1, 1);
           old = slot;
-        },
+        }),
         (x, objective) => {
           const pairs = [];
           for (let j = 0; j < x.length; j++)
@@ -223,3 +225,4 @@ function compare(work) {
 
 compare(budgetCase(1024, 16));
 compare(assignmentCase(48, 64));
+compareDecisions(assignmentCase(48, 64));

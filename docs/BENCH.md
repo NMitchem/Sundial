@@ -1,7 +1,8 @@
 # Sundial benchmarks and correctness
 
-The numbers below describe the [Live preview](../sdk/README.md) at `42805d4`.
-They measure verified CPU queries and specific process overheads. A first
+The [Live preview](../sdk/README.md) at `42805d4` is the basis for these measurements.
+The [mixed edit benchmark](#one-thousand-related-decisions) was added at `3cba076`.
+These runs measure verified CPU queries and specific process overheads. A first
 uncached taxi preview missed 10 ms at p95. Rendered 60 fps, a full Rust port
 and an end-to-end GPU win for Live remain open.
 
@@ -36,6 +37,76 @@ by its length and report the result as interactive p95 latency.
 Local measurements on 2026-12-30, Apple M5 Pro arm64, Darwin 25.6.0, Node 26.15.1, TypeScript 5.9.3, rustc 1.97.1 and CPython 3.15.3. These are individual runs on one machine with normal OS caching. Latency varies between runs. They measure the specified models only.
 
 Numbers in separate experiments can come from different runs.
+
+## One thousand related decisions
+
+**Can a dispatcher afford to check a complete plan after every change?** On this
+fixture all three methods cleared 10 ms p95. Live had the lowest total time.
+Rebuilding the assignment from scratch had the lowest p95 in all five runs.
+This workload gives us a regression test and leaves the [M5 target](../PLAN.md) open.
+
+The [trace](../sdk/bench/decisions.mjs) runs as part of `npm run bench`. To
+repeat just the HiGHS comparisons after `npm ci` in `sdk/`, run the following.
+The last line of each log contains all 3,000 timed samples as JSON.
+
+```sh
+npm run build
+out=$(mktemp -d)
+for run in 1 2 3 4 5; do
+  node bench/highs.mjs --samples > "$out/trace-$run.log" || break
+done
+echo "$out"
+```
+
+### Workload and checks
+
+Use the [48-post, 64-worker assignment](../sdk/bench/highs.mjs) with integer costs
+from seed 187. Each of 100 sequences locks four assignments, releases all four
+and temporarily removes and restores a fifth post's cheapest eligible pairing
+among workers free of the first two locks. These edits interleave. The sequence
+ends at the original problem and the next one changes the people involved.
+Across all 1,000 edits, 914 changed the optimal cost. All revisions were feasible.
+
+Each timer covers applying the edit to the engine, obtaining the complete plan
+and independently checking it. The checker reads the original costs, current
+locks and withdrawn edge. It checks the pairs and total, then reconstructs
+dual prices from the submitted assignment to establish optimality. The
+[negative tests](../sdk/test/decisions.test.mjs) include a stale plan, a false
+total, duplicate use of a worker, an improving swap and a cheaper path to a spare.
+After timing, require equal objectives across methods. Tied plans may differ.
+
+- **Live** keeps the compiled SDK plan for locks and unlocks. Removing or
+  restoring eligibility recompiles it and reapplies the surviving locks.
+- **Rebuild** solves a fresh SDK assignment on every edit. It encodes all
+  active restrictions directly in the cost callback in one pass.
+- **HiGHS** keeps one Wasm simplex model alive with presolve off and changes
+  one column's bounds per edit. Check integrality before extracting pairs.
+
+### Results
+
+Milliseconds on the M5 Pro above. Each cell is the median of five process
+runs. Within a run, use nearest-rank percentiles over 1,000 edits after 50
+warm-up edits. Rotate the order of methods after every edit. Total is the
+sum of the 1,000 timed calls. The check column is included in those calls.
+
+| Method | Total | p50 | p95 | Max | Check p95 | 800 lock edits p95 | 200 eligibility edits p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Live | 78.01 | 0.0612 | 0.1611 | 0.3131 | 0.0173 | 0.0685 | 0.1775 |
+| Rebuild | 92.94 | 0.0904 | 0.1074 | 0.3150 | 0.0170 | 0.1076 | 0.1055 |
+| HiGHS Wasm | 311.36 | 0.3605 | 0.4169 | 0.5955 | 0.0176 | 0.4214 | 0.4012 |
+
+The slower eligibility edits erase Live's p95 advantage on lock changes.
+The next experiment is to repair the matching and its bound after an edge
+changes. Measure against rebuilding with the same checker. To demonstrate
+a useful capability, also find a real workload where the best existing
+method misses a decision deadline or exceeds an integration budget.
+
+The timers exclude initial setup, trace generation, shared bookkeeping,
+cross-method comparison, process and network I/O, rendering and disposal.
+This measures one optimum per edit on a dense synthetic assignment. It
+cannot establish the cost of enumerating every replacement, responding to
+infeasibility or maintaining a multi-day roster. Native and hosted solver
+comparisons remain open.
 
 ## Language decision
 

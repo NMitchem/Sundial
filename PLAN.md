@@ -1,8 +1,29 @@
 # Sundial plan
 
-**Current milestone · M3, interactive optimization.** [Run the preview](docs/GUIDE.md). The next engineering experiment is a complete native implementation of one question, `cover`. The next product experiment is to have an outside agent integrate the current package with no help.
+**Current milestone · M3, interactive optimization.** [Run the preview](docs/GUIDE.md). Give an outside agent the current package and observe the first unassisted integration.
+
+**Central engineering question · M5.** Can an agent afford to check every consequential edit while it decides? Start with the [1,000-decision benchmark](docs/BENCH.md#one-thousand-related-decisions). Work on M4's native `cover` implementation and M6's counterfactual research in parallel. Neither experiment needs to delay measuring reuse in the current SDK.
 
 The [manifesto](MANIFESTO.md) sets the wager. This file owns scope and exit criteria. [Decisions](DECISIONS.md) records why, [research](RESEARCH.md) describes how to try to disprove it and the [ledger](docs/LEDGER.md) records what happened. Future targets below are proposed tests. Freeze workloads, thresholds and reference versions before collecting results. Keep misses in the record.
+
+## Competitive graduation criterion
+
+> What can an agent build with Sundial that would have been economically or computationally impractical using the best existing alternative?
+
+For each open milestone, name the interaction and its real constraint before testing. Give the strongest applicable alternative the same inputs, output requirements, quality guarantees and opportunity to reuse work. Include a small handwritten solution where it fits. Measure the full cost to the caller, including integration and verification.
+
+Record a working example and the budget each approach needs in the [ledger](docs/LEDGER.md). A milestone graduates when its technical checks pass and the example crosses a meaningful threshold the alternative misses. If both fit, publish the comparison and keep the simpler approach. If the strongest comparison is unavailable, leave the advantage unproven.
+
+| Stage | Capability to demonstrate | Comparison to beat |
+| --- | --- | --- |
+| M3 | A new agent embeds autocomplete with a complete plan behind every choice in five minutes. | Direct matching or a persistent solver integrated from its public docs. |
+| M4 | An agent can check a full repair inside a short-lived tool call on its actual host. | The Node command and a resident SDK wherever the host permits one. |
+| M5 | A dispatcher can see a checked plan after every edit, including a lost qualification, within the interaction budget. | Rebuilding, the current SDK and the strongest warm solver on the same trace. |
+| M6 | An agent can show the least costly permitted way to restore coverage before a dispatcher must act. | A small bounded search, a persistent integer model and an applicable scheduling product. |
+| M7 | An outside agent can handle a new model and a rule change without writing a specialist solver. | Explicit constructors and direct general modeling, charging integration time. |
+| M8 | The same application meets its latency and cost budgets across devices and workloads. | The best fixed backend available on each device. |
+| M9 | An agent can pay for a missing fact only when learning it improves the decision. | A fixed reserve policy and replanning from a point estimate on held-out incidents. |
+| 1.0 | Outside agents can deliver and maintain verified decisions across unseen domains within the evaluator's budget. | The strongest conventional and agent-accessible stacks under matched conditions. |
 
 ## M0–M2 · Portable GPU optimization [closed]
 
@@ -41,15 +62,17 @@ See the [LP engineering record](docs/STATUS.md). Keep the taxi demo, movement-we
 
 **Exit.** Zero semantic discrepancies on the frozen suite. Predict at least 2× lower median fresh-process latency than Node for checked cover and no more than 10% p95 regression in resident use. Publish the build tradeoff. If only the small cost kernel wins, keep the reference implementation and stop the migration. A second production implementation needs an identified consumer.
 
-## M5 · Incremental mathematical execution [proposed]
+## M5 · Incremental mathematical execution [central experiment]
 
-**Depends on** a checked reference path and reproducible edits. A Rust port is optional. Replay a dispatcher changing eligibility, locking posts and reversing edits across 1,000 questions. Include changes to different workers so a one-entry cache cannot win the test alone.
+**Depends on** a checked reference path and reproducible edits. A Rust port is optional. Replay the [mixed assignment trace](docs/BENCH.md#one-thousand-related-decisions). Split ordinary lock changes from edits to eligibility. The first implementation recompiles and restores locks on the latter. Test whether selectively repairing the matching and its bound can beat a fresh solve on those edits.
 
 Retain prices, paths or another justified summary. Compare against a fresh specialized solve, current previews and a warm general solver. Check each revision against a cold oracle. Track invalidation, memory growth, p95 and worst case.
 
-**Exit.** Predict at least 3× lower p95 than rebuilding the same specialized model and sub-10 ms p95 on a declared workload. Publish the result against the strongest warm alternative. Drop reuse that loses to rebuilding once verification and invalidation are counted. Any stale answer blocks that optimization.
+**Exit.** Predict at least 3× lower p95 than rebuilding the same specialized model and sub-10 ms p95 on a declared workload. Publish the result against the strongest warm alternative. Repeat on a held-out edit stream from an outside application and identify the feature that becomes practical. Drop reuse that loses to rebuilding once verification and invalidation are counted. Any stale answer blocks that optimization.
 
-## M6 · Counterfactual optimization [proposed]
+## M6 · Counterfactual optimization [research alongside M4]
+
+**Start now.** Build the [small repair oracle](RESEARCH.md#repair-beyond-an-optimal-anchor) independently of the Rust port. Compare zero, one and two permitted moves. Ask dispatchers which edits they would authorize, including cases where leaving a post open is preferable to displacing someone. Keep this separate from the narrower contract of the current `cover` operation.
 
 **Depends on** explicit edits, a cost for each permitted change and independently checked outcomes. Start with a real published roster that can be feasible yet suboptimal. Ask which single additional qualification, release or hour would make a requested outcome possible. Preserve all rules the caller marked immutable.
 
@@ -78,7 +101,7 @@ Retain prices, paths or another justified summary. Compare against a fresh speci
 **Depends on** demonstrated use, stable semantics and independent evaluation. M7–M9 are optional ways to get there. A smaller system can win.
 
 1. An evaluator outside the implementation team selects at least three domains and ten unseen cases per domain. Supply all governing rules, units and goals. Hold back the instances used for scoring, the disruptions and the reference answers.
-2. Freeze a public protocol before revealing cases. Match agent versions, prompts, time, hardware, retry budget and access to docs. Compare Sundial with the best applicable conventional stack, including direct algorithms, HiGHS or CP-SAT. Randomize order and isolate sessions. Give neither side author assistance.
+2. Freeze a public protocol before revealing cases. Match agent versions, prompts, time, hardware, retry budget and access to docs. Compare Sundial with the best applicable conventional stack, including direct algorithms, HiGHS or CP-SAT. Include [AgentSolve](NEIGHBORS.md#agent-access) on supported tasks. Report hosted fees and network time separately from local compute. Randomize order and isolate sessions. Give neither side author assistance.
 3. Require each agent to model the problem, produce an initial plan, price alternatives, respond to a disruption and reject a deliberately impossible request. Independently reconstruct the original constraints and objective. Test stale plans, malformed inputs and tampered evidence.
 4. Score each case end to end. Count unsupported cases, timeouts and abstentions in the denominator. Report false guarantees separately from failures to answer. Measure first correct integration, verified update latency, objective gap, recovery, tokens, compute and total cost.
 
