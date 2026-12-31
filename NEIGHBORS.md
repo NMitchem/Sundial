@@ -166,7 +166,7 @@ rule alone cannot establish necessity.
 ### What should the verifier check?
 
 - In [certified allocation](https://github.com/MadBezoui/certified-rmp-allocation),
-  exact arithmetic established a lower preference ranking in 40 of 55
+  exact arithmetic established a strictly lower preference key in 40 of 55
   previously uncertified cases. Replay close comparisons in the original
   units before claiming an outcome is necessary.
 - In [TRACE-CSP](https://github.com/MadBezoui/trace-csp), a verifier allowed

@@ -74,7 +74,8 @@ licence. The same question takes 214 ms at p95 on the 32-nurse unit there.
 We read the results and have not rerun them.
 
 A replay of three runs per size at `04027c2` put Live 2.26× ahead of
-rebuilding at p95 on the original trace and 3.02× on the larger one.
+rebuilding at p95 on the original trace and 3.02× on the larger one. A
+reviewer's rerun gave 2.23× and 2.95×, so treat the 3× target as unmet.
 
 **Next.** Ask someone who runs a roster what delay they would accept. Then
 encode the multi-day rules for one Lisbon case and compare every answer.

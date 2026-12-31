@@ -224,7 +224,7 @@ advertisable status count is the trade this project won't make quietly.
 
 ## Layout
 
-Four crates, plus a separate demo app:
+Five crates, plus a separate demo app:
 
 | path | what's in it |
 |---|---|
@@ -232,6 +232,7 @@ Four crates, plus a separate demo app:
 | `crates/sundial-mps` | MPS parser, plain or gzipped. Pure parser, no GPU or wasm dependencies |
 | `crates/sundial-web` | wasm bindings. The directory is `sundial-web`, the crate and npm package are both **`sundial-lp`** |
 | `crates/sundial-cli` | `sundial solve` / `transport` / `bench` / `report` |
+| `crates/sundial-live` | experimental CPU-only command for the assignment and cover part of Live. Unpublished |
 | `web/` | Vite + TypeScript demo, three pages, importing the local wasm-pack output |
 
 Current state and milestone history live in
