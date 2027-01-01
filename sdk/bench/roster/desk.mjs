@@ -2,8 +2,8 @@
 // A thin layer on purpose: HiGHS does the search, check.mjs judges the answers.
 //
 // Price of a repair: 1 for changing a shift, 2 for working a day off, 1 more at
-// a weekend, unless the case brings its own prices. Days before the first
-// absence are past. All the rules are hard.
+// a weekend, unless the case brings its own prices. Days before `from`, or
+// before the first absence, are past. All the rules are hard.
 import loadHighs from "highs";
 
 const highs = await loadHighs();
@@ -20,22 +20,23 @@ function validate(c) {
   if (!Array.isArray(c.forbidden) || !c.forbidden.every((p) => p.length === 2 && p.every((s) => int(s, 0, kinds)))) bad("forbidden");
   if (!grid(c.need, c.days, kinds, (k) => int(k, 0))) bad("need");
   if (!grid(c.roster, staff, c.days, shift)) bad("roster");
-  if (c.price && !grid(c.price, staff, c.days, (p) => int(p, 1, 1e6))) bad("price");
+  if (c.price && !grid(c.price, staff, c.days, (p) => int(p, 0, 1e6))) bad("price");
   if (!c.nurses.every((n) => [n.maxShifts, n.maxRun, n.worked, n.run].every((v) => int(v, 0)) && shift(n.last) && (n.run > 0) === (n.last !== null))) bad("nurses");
-  if (!Array.isArray(c.absent) || !c.absent.length || !c.absent.every(([n, d]) => int(n, 0, staff) && int(d, 0, c.days))) bad("absent");
+  if (c.from !== undefined && !int(c.from, 0, c.days)) bad("from");
+  if (!Array.isArray(c.absent) || (!c.absent.length && c.from === undefined) || !c.absent.every(([n, d]) => int(n, 0, staff) && int(d, c.from ?? 0, c.days))) bad("absent");
 }
 
 const whole = (x) => x.every((v) => Math.abs(v - Math.round(v)) < 1e-6);
 
 export class Desk {
-  #c; #start; #cell = new Map(); #cells = []; #cost = []; #rows = []; #base = 0; #askRow; #lp; #ip; #home; #best; #pins;
+  #c; #start; #cell = new Map(); #cells = []; #cost = []; #rows = []; #base = 0; #askRow; #lp; #ip; #home; #best; #pins; #conflict;
 
   /** `pin: false` sends every fractional answer straight to the integer program. */
   constructor(c, { pin = true } = {}) {
     validate(c);
     this.#c = c;
     this.#pins = pin;
-    this.#start = Math.min(...c.absent.map(([, d]) => d));
+    this.#start = c.from ?? Math.min(...c.absent.map(([, d]) => d));
     const away = new Set(c.absent.map(String)), { nurses, shifts, days, roster } = c, start = this.#start;
     for (let n = 0; n < nurses.length; n++)
       for (let d = start; d < days; d++) {
@@ -59,7 +60,8 @@ export class Desk {
   #write() {
     const c = this.#c, all = c.shifts.map((_, s) => s), start = this.#start;
     const open = Array.from({ length: c.days - start }, (_, i) => start + i);
-    const row = (name, cols, lo, up, values) => cols.length && this.#rows.push({ name, cols, lo, up, values });
+    // A rule about nobody only matters when it can't be met, such as a shift with no one left to work it.
+    const row = (name, cols, lo, up, values) => (cols.length || lo > 0 || up < 0) && this.#rows.push({ name, cols, lo, up, values });
     // One row per set of followers: any shift that forbids all of them, then any of them.
     const followers = new Map();
     for (const a of all) {
@@ -147,6 +149,10 @@ export class Desk {
 
   #answer(q) {
     const lp = this.#lp;
+    if (q.take && q.take[1] < this.#start) {
+      const [n, d, s] = q.take;
+      return this.#c.roster[n][d] === s ? this.repair() : { status: "impossible", how: "past" };
+    }
     if (q.take && !this.#cell.has(String(q.take))) return { status: "impossible", how: "absent" };
     if (this.#home) lp.setBasis(this.#home);
     this.#pose(lp, q, true);
@@ -194,14 +200,28 @@ export class Desk {
   #impossible(q) {
     const lp = this.#lp;
     this.#pose(lp, q, false);
+    this.#conflict ??= this.#contradiction();
+    if (this.#conflict.proof) return { status: "impossible", how: "linear", proof: this.#conflict.proof };
+    if (q.involve === undefined && !q.take) return { status: "impossible", how: "search" };
     const cost = Array(this.#cells.length).fill(0), ask = q.involve !== undefined && this.#rows[this.#askRow + q.involve];
     if (ask) ask.cols.forEach((j, i) => (cost[j] = -ask.values[i]));
-    else if (q.take) cost[this.#cell.get(String(q.take))] = -1;
+    else cost[this.#cell.get(String(q.take))] = -1;
     const all = { kind: "range", from: 0, to: this.#cells.length - 1 };
     lp.changeColsCost(all, cost);
     const s = this.#run(lp), short = s && lp.getObjectiveValue() > -(ask ? ask.asked : 1) + 1e-6, proof = s && this.#proof(s.rowDual);
     lp.changeColsCost(all, this.#cost);
     return short ? { status: "impossible", how: "linear", proof } : { status: "impossible", how: "search" };
+  }
+
+  // Let shifts go short and count the gaps. If the count can't reach zero, the
+  // rules contradict each other, and the prices of the gaps say which ones.
+  #contradiction() {
+    const m = this.#model(false), gaps = this.#rows.flatMap((r, i) => (r.name[0] === "need" && r.lo > 0 ? [i] : []));
+    m.changeColsCost({ kind: "range", from: 0, to: this.#cells.length - 1 }, Array(this.#cells.length).fill(0));
+    for (const i of gaps) m.addCol(1, 0, FREE, { indices: [i], values: [1] });
+    const s = this.#run(m), proof = s && m.getObjectiveValue() > 1e-6 ? this.#proof(s.rowDual) : null;
+    m.dispose();
+    return { proof };
   }
 
   /** One question on its own, without solving for the cheapest repair first. */

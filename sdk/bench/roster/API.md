@@ -24,15 +24,16 @@ People, days and shifts are numbered from 0. A day is a shift number, or `null` 
 | `need[day][shift]` | The fewest people who must work it. |
 | `nurses[n]` | `maxRun` days worked in a row. `maxShifts` in total, including `worked` before day 0. `run` is the days worked in a row just before day 0, and `last` is the shift on the final one, or `null` when `run` is 0. |
 | `roster[n][day]` | The published roster. It may already break `need` because of the absence, but should follow each person's own rules. |
-| `absent` | Pairs `[n, day]`. At least one. |
-| `price[n][day]` | Optional whole number, at least 1. What it costs to change that day in any way. Without it, a worked day costs 1, a day off costs 2 and a weekend adds 1, with day 0 a Monday. |
+| `from` | Optional. The first day that can still change. Without it, that's the first absence. |
+| `absent` | Pairs `[n, day]`. None before `from`. Can be empty if you give `from`. |
+| `price[n][day]` | Optional whole number, 0 or more. What it costs to change that day in any way. Without it, a worked day costs 1, a day off costs 2 and a weekend adds 1, with day 0 a Monday. |
 
-Days before the first absence are past and never change. A day someone is absent costs nothing. A malformed case throws a `TypeError`.
+Days before `from` are past and never change. A day someone is absent costs nothing. A malformed case throws a `TypeError`.
 
 ## The answer
 
-`{ status: "optimal", cost, roster, how, proof }` or `{ status: "impossible", how }`. `cost` is the full price of that repair. Subtract `desk.repair().cost` for the extra.
+`{ status: "optimal", cost, roster, how, proof }` or `{ status: "impossible", how, proof }`. An impossible answer has no proof when `how` is `"absent"`, `"past"` or `"search"`, which means the solver looked and found nothing. `cost` is the full price of that repair. Subtract `desk.repair().cost` for the extra.
 
-`checkPlan(roster, answer.roster, question)` walks the plan day by day and returns its price, or throws the first broken rule. `checkProof(roster, question, answer.proof)` returns a price no legal repair can beat. Use `{}`, `{ involve: n }` or `{ take: [n, day, shift] }` as the question. Neither uses the solver.
+`checkPlan(roster, answer.roster, question)` walks the plan day by day and returns its price, or throws the first broken rule. `checkProof(roster, question, answer.proof)` returns a price no legal repair can beat. For an impossible answer, add `true` as a fourth argument and it returns whether the proof rules the question out. Use `{}`, `{ involve: n }` or `{ take: [n, day, shift] }` as the question. Neither uses the solver.
 
 A rule that isn't in the table isn't checked. Add it to your own check before you act on a plan.

@@ -2,7 +2,8 @@
 // Whole-number arithmetic throughout.
 
 const fail = (reason) => { throw new Error(reason); };
-const firstDay = (c) => c.absent.reduce((a, [, d]) => Math.min(a, d), c.days);
+// Days before this one are past.
+const firstDay = (c) => c.from ?? c.absent.reduce((a, [, d]) => Math.min(a, d), c.days);
 const isAway = (c, n, d) => c.absent.some(([m, e]) => m === n && e === d);
 const price = (c, n, d) => (c.price ? c.price[n][d] : (c.roster[n][d] === null ? 2 : 1) + Number(d % 7 === 5 || d % 7 === 6));
 // The shift worked on any day, including days before the roster starts.
@@ -77,40 +78,49 @@ function rule(c, name, question) {
 
 /**
  * Add up the cited rules. No roster that meets the question and the rules can
- * cost less than the result. With `impossible`, the sum instead limits how far
- * the rules can go towards the request, and the return value is whether that
- * falls short.
+ * cost less than the result. With `impossible`, return whether the sum rules
+ * the question out: either the cited rules contradict each other, or they limit
+ * how far anyone can go towards the request and that falls short.
  */
 export function checkProof(c, question, proof, impossible = false) {
   const start = firstDay(c), { unit } = proof, credit = new Map();
+  // The past isn't a matter of proof. It happened or it didn't.
+  const past = impossible && question.take?.[1] < start;
+  if (past && c.roster[question.take[0]][question.take[1]] !== question.take[2]) return true;
   if (!Number.isSafeInteger(unit) || unit < 1) fail("unit");
-  let sum = 0;
+  let sum = 0, limits = 0;
   for (const [name, times] of proof.rules) {
     const [cells, limit, sense] = rule(c, name, impossible ? {} : question);
     if (!Number.isSafeInteger(times) || Math.sign(times) !== sense) fail("sign");
     sum += times * limit;
+    limits += times * limit;
     for (const [n, d, s, k] of cells) credit.set(`${n},${d},${s}`, (credit.get(`${n},${d},${s}`) ?? 0) + times * k);
   }
   const wish = new Map();
-  let goal = 1;
+  let goal = 1, alone = 0;
   if (impossible && question.involve !== undefined) {
     const [cells, limit] = rule(c, ["ask", question.involve], question);
     for (const [n, d, s, k] of cells) wish.set(`${n},${d},${s}`, -k);
     goal = limit;
-  } else if (impossible) wish.set(String(question.take), -1);
+  } else if (impossible && question.take) wish.set(String(question.take), -1);
   // Each nurse then picks the best of every shift or a day off, one day at a time.
   for (let n = 0; n < c.nurses.length; n++)
     for (let d = start; d < c.days; d++) {
       if (isAway(c, n, d)) continue;
       const was = c.roster[n][d], fixed = !impossible && question.take?.[0] === n && question.take[1] === d;
-      let best = fixed ? Infinity : impossible || was === null ? 0 : price(c, n, d) * unit;
+      let best = fixed ? Infinity : impossible || was === null ? 0 : price(c, n, d) * unit, plain = 0;
       c.shifts.forEach((_, s) => {
         if (fixed && question.take[2] !== s) return;
         const cost = impossible ? wish.get(`${n},${d},${s}`) ?? 0 : was === s ? 0 : price(c, n, d);
-        best = Math.min(best, cost * unit - (credit.get(`${n},${d},${s}`) ?? 0));
+        const paid = credit.get(`${n},${d},${s}`) ?? 0;
+        best = Math.min(best, cost * unit - paid);
+        plain = Math.min(plain, -paid);
       });
       sum += best;
+      alone += plain;
     }
-  if (!Number.isSafeInteger(sum)) fail("range");
-  return impossible ? sum > -goal * unit : Math.ceil(sum / unit);
+  if (!Number.isSafeInteger(sum) || !Number.isSafeInteger(alone + limits)) fail("range");
+  if (!impossible) return Math.ceil(sum / unit);
+  const asked = !past && (question.involve !== undefined || question.take !== undefined);
+  return alone + limits > 0 || (asked && sum > -goal * unit);
 }

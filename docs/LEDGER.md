@@ -123,3 +123,22 @@ The public cases also say nothing about the deadline a real ward needs.
 **Next.** The first-use test showed that agents can write the small planners
 themselves. Ask whether that still holds here. Give one group HiGHS and the
 other group this layer, on the same month-long request.
+
+## 2027-01-01 · M5 · Agents can build the month too, and they found our bugs
+
+`c79ea9f` froze the [month-long test for agents](../sdk/bench/ward-use/README.md).
+Three sessions got HiGHS and three also got our roster layer. Two completed in
+each group. The layer group had the lower median time, 152 seconds against 405,
+which met the rule we had set. Three sessions a side is thin evidence.
+
+A general solver is enough for a capable agent to get most of the way. What went
+wrong without the layer was timeouts reported as "impossible" and output cut
+short, not the rules themselves.
+
+Two sessions read the layer's source and worked around its gaps. The layer had
+dropped a shift that nobody could work and called the rest optimal. The checker
+would have refused that plan, but it had its own hole and accepted an empty
+proof of impossibility. Our enumeration tests never drew either case. They do
+now, along with free changes, past days and wards where everyone is away.
+
+**Next.** Repeat once with six sessions a side, new wards and the fixed layer.

@@ -23,6 +23,24 @@ Three Claude Sonnet sessions per group, all at once, ten minutes each.
 
 **Predicted.** At least two of three sessions with HiGHS alone complete. All three with the layer do, in somewhat less time but not half.
 
+## First result, January 1, 2027
+
+Revision `c79ea9f`, Claude Sonnet 5.6. [Raw rows](results/2027-01-01-first.json). **The layer met the rule, narrowly.** Each group completed two of three, and the layer group's median time was 152 seconds against 405.
+
+| Session | Built on | Time | Cost | Held-out wards right | Completed |
+| --- | --- | ---: | ---: | ---: | --- |
+| `highs-1` | HiGHS | 178 s | $0.25 | 10 of 10 | yes |
+| `highs-2` | HiGHS | 405 s | $0.40 | 10 of 10 | yes |
+| `highs-3` | HiGHS | 533 s | $0.32 | 9 of 10 | no, ran out of time on one ward and reported it as impossible |
+| `layer-1` | the layer | 264 s | $0.28 | 10 of 10 | yes |
+| `layer-2` | HiGHS | 123 s | $0.20 | 5 of 10 | no, output over 64 KB was cut off when piped |
+| `layer-3` | the layer | 152 s | $0.24 | 10 of 10 | yes |
+
+- **Don't read much into the time.** Three sessions a side can't carry it. The fastest complete session with HiGHS alone took 178 seconds.
+- **One layer session didn't use the layer.** It wanted every rule in code it could read. Its plans were right on all 11 wards when sent to a file.
+- **Both sessions that used the layer completed.** So did two of the four that didn't. Their scripts were about a third as long, 57 and 64 lines against 179 to 239.
+- **Agents found three faults in our layer.** A shift nobody could work was dropped without a word, and the repair was called optimal. A question about a past shift was always called impossible. Following those up showed that the checker accepted an empty proof that a roster can't be repaired. All are fixed and tested. The checker had refused the bad plan, and no earlier result was affected.
+
 ## What it can't show
 
 - Three sessions per group can't measure a small difference.
