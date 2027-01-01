@@ -240,3 +240,18 @@ The preferred nurses were drawn at random. Nobody wanted them.
 **Next.** All three M6 questions have tested answers on borrowed rosters. Ask a
 dispatcher which changes they'd make. Meanwhile, finish M3's browser
 measurements.
+
+## 2027-01-01 · M3 · The browser, measured
+
+The browser suite passes on real Chrome with the Mac's own GPU, which closes one
+M3 item. [WebGPU never beat the SDK's CPU path](BENCH.md#browser-and-gpu-boundary),
+at 65,536 units or at 1,048,576. For this workload the CPU path stays, and there's
+no crossover here for M8 to use.
+
+A 30-second drag and 90 hires both pass in headless Chrome, with a checked
+result within 1 ms at p95. Headless Chrome has no screen, so that item stays open.
+
+Our recorder was wrong at first. It called every update on time while we made
+every one 25 ms late. Test a stopwatch before trusting it.
+
+**Next.** One run of `npm run bench:drag -- --show` on a real display.

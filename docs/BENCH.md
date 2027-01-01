@@ -246,7 +246,36 @@ The interval timer excludes unlocking and external spot checks. The larger alloc
 
 ## Browser and GPU boundary
 
-Run `npm run demo` and open `demo/gpu.html` in a WebGPU browser. The optional [hybrid experiment](../sdk/bench/gpu.mjs) builds the rank index on the CPU, searches in parallel on WebGPU, reads back allocations and verifies on CPU. The CPU methods passed their comparisons. Hardware timings remain open. The native Rust gate found no adapter in the execution sandbox. The browser test is in CI and can be run with `npm run test:browser` where Chrome is available. Simulated DOM interaction checks passed locally with canvas calls stubbed. Neither rendered frame rate nor hardware GPU speed is established by these numbers.
+Run `npm run demo` and open `demo/gpu.html` in a WebGPU browser. The optional [hybrid experiment](../sdk/bench/gpu.mjs) builds the rank index on the CPU, searches in parallel on WebGPU, reads back allocations and verifies on CPU. The browser test is in CI and can be run with `npm run test:browser` where Chrome is available. The native Rust gate found no adapter in the execution sandbox.
+
+**2027-01-01, real Chrome.** The browser suite passes on Chrome 159.0.8154.113, headless, on an Apple M4 Pro with its own GPU (`metal-3`, not a fallback adapter). Seven fresh pages each made 100 measured budget changes per size, and every method agreed on every allocation. Times are in ms, the median of the seven pages. They include dispatch, readback and checks. Chrome rounds to 0.1 ms, and the machine was busy with other work.
+
+| Allocation | Setup | p50 | p95 |
+| --- | ---: | ---: | ---: |
+| 4,096 recipients, SDK on CPU | 14.1 | <0.1 | 0.1 |
+| 4,096 recipients, rank search on CPU | 8.4 | 0.1 | 0.2 |
+| 4,096 recipients, rank search on WebGPU | 10.8 | 0.3 | 0.4 |
+| 65,536 recipients, SDK on CPU | 261.2 | 1.0 | 1.7 |
+| 65,536 recipients, rank search on CPU | 159.0 | 1.8 | 2.0 |
+| 65,536 recipients, rank search on WebGPU | 160.9 | 1.8 | 2.0 |
+
+**The GPU doesn't win at either size.** At the larger one it only draws level with the same search on the CPU, and the SDK beats both. Keep the SDK's CPU path. We didn't time the search, readback and checks separately.
+
+### Dragging and hiring
+
+[`drag.mjs`](../sdk/bench/drag.mjs) drags the render farm's budget with real mouse events for 30 seconds, then hires 15 crews of six. It times each edit from the browser's own event time until the checked result is on the page. A result is on time if it's finished before the next refresh and that refresh happens.
+
+| Headless Chrome, 60 refreshes a second | Drag | Hire |
+| --- | ---: | ---: |
+| Edits | 1,587 | 90 |
+| Edit to checked result, p50 / p95 / max | 0.3 / 0.5 / 4.1 ms | 0.9 / 1.0 / 1.8 ms |
+| On time | 100% | 98.9% |
+| Edits left unanswered | 0 | 0 |
+| Long frames | 0 of 1,799 | 1 of 211 |
+
+Five of the 1,592 mouse moves produced no edit. We didn't look into why. The last position matched the page.
+
+**This isn't a display measurement.** Headless Chrome keeps time without a screen. Run `npm run bench:drag -- --show` for a window on a real one. Our first version called everything on time even with every answer 25 ms late, so we slowed the page on purpose to check this one. It then reports 0% on time, and 91% when about one answer in ten is late.
 
 ## Original Rust and WebGPU LP solver
 
