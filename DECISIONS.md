@@ -108,6 +108,13 @@ the model alive, pinning tied shifts and a separate checker. Keep the typed
 engines for what they already prove. Let Sundial own the question, the reuse
 and the evidence, and let an existing solver own the search.
 
+**Evidence against packaging it, same day.** The condition below was met. In the
+[repeat for agents](sdk/bench/ward-use/README.md), six of six sessions with
+HiGHS alone built a correct month-long planner, as fast and as cheaply as the
+six with the layer. Our advice is to keep the layer as a research tool and not
+ship it as a way to solve rosters. The checker is the part no session could
+take on trust from a solver. Whether anyone needs it is untested.
+
 **Alternative.** Write a specialized roster method. Nothing measured so far
 calls for one.
 

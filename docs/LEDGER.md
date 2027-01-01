@@ -142,3 +142,23 @@ proof of impossibility. Our enumeration tests never drew either case. They do
 now, along with free changes, past days and wards where everyone is away.
 
 **Next.** Repeat once with six sessions a side, new wards and the fixed layer.
+
+## 2027-01-01 · M5 · The repeat says agents don't need the layer either
+
+`2074ed9` froze a [repeat with six sessions a side](../sdk/bench/ward-use/README.md)
+on new wards. All twelve completed and all 120 held-out wards were right. Median
+times were 260 seconds with HiGHS alone and 241 with the layer, at the same
+cost. That misses the rule, and the first round's gap was chance.
+
+Put this beside the first-use test. Agents can write small planners unaided and
+month-long ones from a general solver. Offering them a solver, or a wrapper
+around one, is not the wedge. This meets the condition we set for reopening
+proposed decision 11, and it adds to the evidence on decision 1.
+
+Three things remain that no session had to face. Somebody else has to decide
+whether to accept a plan the agent made. The roster can change between the
+answer and the moment it's applied. The rules change after the script is
+written.
+
+**Next.** Pick one of those and test it. The strongest candidate is a host that
+refuses an illegal or outdated plan whoever made it, using only the checker.

@@ -53,6 +53,25 @@ Six sessions a side, wards from seed 20270102, the same request and limits. The 
 node sdk/bench/ward-use/run.mjs /tmp/ward-use-2 --sessions 6 --seed 20270102
 ```
 
+## Result of the repeat, January 1, 2027
+
+Revision `2074ed9`. [Raw rows](results/2027-01-01-repeat.json). **The layer didn't earn its place.** Everyone completed, and the two groups took about the same time and money. The first round's gap was chance.
+
+| Six sessions each | HiGHS alone | With the layer |
+| --- | ---: | ---: |
+| Completed | 6 | 6 |
+| Held-out wards right | 60 of 60 | 60 of 60 |
+| Median time | 260 s | 241 s |
+| Time, fastest to slowest | 171 to 510 s | 108 to 266 s |
+| Median cost | $0.26 | $0.26 |
+| Median script length | 221 lines | 59 lines |
+
+- **The prediction was wrong.** We expected four completions with HiGHS alone. All six managed it.
+- **All six layer sessions chose the layer.** They spent the saved lines on a second solver model to check it against, which used up the saved time.
+- **Time limits are the weak spot in the HiGHS scripts.** By their own notes, five of the six can print "no such roster" when the solver merely ran out of time, with a warning on stderr. It never happened on these wards and wasn't scored.
+
+So a capable agent with a general solver doesn't need this layer to get a month-long roster right. It gets a shorter script, not a better or faster result. We haven't tested whether the shorter script is easier to keep correct when rules change, or whether proofs and plan checks matter to whoever accepts the plan.
+
 ## What it can't show
 
 - Three sessions per group can't measure a small difference.
