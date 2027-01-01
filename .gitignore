@@ -22,3 +22,6 @@ docs/or-project-proposals.md
 /sdk/demo/
 /sdk/LICENSE-APACHE
 /sdk/LICENSE-MIT
+
+# Downloaded rosters, never committed: no licence, and the source has first names
+/sdk/bench/roster/data/
