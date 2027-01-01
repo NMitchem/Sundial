@@ -2,12 +2,28 @@
 // A thin layer on purpose: HiGHS does the search, check.mjs judges the answers.
 //
 // Price of a repair: 1 for changing a shift, 2 for working a day off, 1 more at
-// a weekend. Days before the first absence are past. All the rules are hard.
+// a weekend, unless the case brings its own prices. Days before the first
+// absence are past. All the rules are hard.
 import loadHighs from "highs";
 
 const highs = await loadHighs();
 const { modelStatus, variableType } = highs.constants;
 const FREE = highs.infinity, UNITS = [1, 2, 3, 4, 5, 6, 8, 12, 24, 60, 840, 2 ** 20];
+
+// Refuse a malformed case instead of answering a different question.
+function validate(c) {
+  const bad = (what) => { throw new TypeError(`Invalid case: ${what}`); };
+  const int = (v, lo, hi = Infinity) => Number.isSafeInteger(v) && v >= lo && v < hi;
+  const grid = (g, rows, cols, ok) => Array.isArray(g) && g.length === rows && g.every((r) => Array.isArray(r) && r.length === cols && r.every(ok));
+  const kinds = c.shifts?.length, staff = c.nurses?.length, shift = (s) => s === null || int(s, 0, kinds);
+  if (!int(c.days, 1) || !int(kinds, 1) || !int(staff, 1)) bad("days, shifts and nurses");
+  if (!Array.isArray(c.forbidden) || !c.forbidden.every((p) => p.length === 2 && p.every((s) => int(s, 0, kinds)))) bad("forbidden");
+  if (!grid(c.need, c.days, kinds, (k) => int(k, 0))) bad("need");
+  if (!grid(c.roster, staff, c.days, shift)) bad("roster");
+  if (c.price && !grid(c.price, staff, c.days, (p) => int(p, 1, 1e6))) bad("price");
+  if (!c.nurses.every((n) => [n.maxShifts, n.maxRun, n.worked, n.run].every((v) => int(v, 0)) && shift(n.last) && (n.run > 0) === (n.last !== null))) bad("nurses");
+  if (!Array.isArray(c.absent) || !c.absent.length || !c.absent.every(([n, d]) => int(n, 0, staff) && int(d, 0, c.days))) bad("absent");
+}
 
 const whole = (x) => x.every((v) => Math.abs(v - Math.round(v)) < 1e-6);
 
@@ -16,6 +32,7 @@ export class Desk {
 
   /** `pin: false` sends every fractional answer straight to the integer program. */
   constructor(c, { pin = true } = {}) {
+    validate(c);
     this.#c = c;
     this.#pins = pin;
     this.#start = Math.min(...c.absent.map(([, d]) => d));
@@ -23,7 +40,7 @@ export class Desk {
     for (let n = 0; n < nurses.length; n++)
       for (let d = start; d < days; d++) {
         if (away.has(String([n, d]))) continue;
-        const was = roster[n][d], price = (was === null ? 2 : 1) + (d % 7 > 4 ? 1 : 0);
+        const was = roster[n][d], price = c.price?.[n][d] ?? (was === null ? 2 : 1) + (d % 7 > 4 ? 1 : 0);
         if (was !== null) this.#base += price;
         for (let s = 0; s < shifts.length; s++) {
           this.#cell.set(`${n},${d},${s}`, this.#cells.length);

@@ -1,10 +1,11 @@
 // Run fresh agent sessions on the first-use cases. Costs real tokens. See README.md.
 //   node run.mjs OUT_DIR [--arm sundial|highs] [--model sonnet] [--only task,task]
 // OUT_DIR must be new and outside the repository. Raw transcripts stay there.
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { session } from "../session.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), repo = resolve(here, "../../..");
 const models = { clinic: "assignment", tutors: "assignment", render: "allocation", studio: "schedule", cases: "assignment" };
@@ -59,46 +60,18 @@ function prepare(name) {
 const grade = (name, script) =>
   existsSync(script) ? JSON.parse(execFileSync("python3", [join(here, "tasks.py"), "grade", name, script], { encoding: "utf8" })) : null;
 
-async function session(name, cwd) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("CLAUDE")));
-  const args = ["-p", prompt(name), "--model", model, "--output-format", "stream-json", "--verbose", "--setting-sources", "project", "--strict-mcp-config",
-    "--disable-slash-commands", "--no-session-persistence", "--permission-mode", "auto", "--tools", "Bash,Read,Write,Edit", "--max-budget-usd", "1"];
-  const events = [], start = performance.now(), at = () => Math.round(performance.now() - start);
-  const child = spawn("claude", args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
-  const script = join(cwd, "plan.mjs"), frozen = join(cwd, "plan-at-limit.mjs");
-  const limit = setTimeout(() => existsSync(script) && copyFileSync(script, frozen), LIMIT);
-  const stop = setTimeout(() => child.kill(), STOP);
-  let rest = "", stderr = "";
-  child.stderr.on("data", (d) => (stderr += d));
-  child.stdout.on("data", (d) => {
-    const lines = (rest + d).split("\n");
-    rest = lines.pop();
-    for (const l of lines) if (l.trim()) events.push({ ms: at(), event: JSON.parse(l) });
-  });
-  const exit = await new Promise((done) => child.on("close", done));
-  const ms = at();
-  clearTimeout(limit);
-  clearTimeout(stop);
-  writeFileSync(join(out, `${name}.transcript.jsonl`), events.map((e) => JSON.stringify(e)).join("\n") + "\n");
-  if (stderr) writeFileSync(join(out, `${name}.stderr.txt`), stderr);
-  return { name, events, ms, exit, script, frozen };
-}
-
 // Runs after every session has ended. Grading blocks, so it would stall their clocks.
-function score({ name, events, ms, exit, script, frozen }) {
-  const blocks = events.filter((e) => e.event.type === "assistant").flatMap((e) => e.event.message.content.map((c) => ({ ms: e.ms, ...c })));
+function score({ name, ms, exit, script, final: judged, blocks, calls, outputTokens, costUsd }) {
   const said = blocks.find((b) => b.type === "text" && /MODEL:/.test(b.text));
   const named = said?.text.match(/MODEL:\W*(.+)/)?.[1].trim() ?? null;
-  const calls = blocks.filter((b) => b.type === "tool_use");
-  const result = events.find((e) => e.event.type === "result")?.event;
-  const final = grade(name, script), atLimit = ms <= LIMIT ? final : grade(name, frozen);
+  const final = grade(name, script), atLimit = judged === script ? final : grade(name, judged);
   const code = existsSync(script) ? readFileSync(script, "utf8") : "";
   const shownOk = (g) => Boolean(g) && Object.values(g.shown).every(Boolean);
   const row = {
     task: name, sessionMs: ms, exit, modelNamed: named, modelMs: said?.ms ?? null, usesPackage: code.includes(arm === "sundial" ? "sundial-live" : "highs"),
     shownCorrectInTime: shownOk(atLimit), shown: final?.shown ?? null, heldOutCorrect: final?.heldOutCorrect ?? 0, misses: final?.misses ?? null,
     toolCalls: calls.length, leftFolder: calls.some((c) => JSON.stringify(c.input).includes(repo)),
-    outputTokens: result?.usage?.output_tokens ?? null, costUsd: result?.total_cost_usd ?? null, scriptLines: code.split("\n").filter((l) => l.trim()).length,
+    outputTokens, costUsd, scriptLines: code.split("\n").filter((l) => l.trim()).length,
   };
   if (arm === "sundial") {
     row.modelInTime = named !== null && new RegExp(`^\\W*${models[name]}\\b`, "i").test(named) && said.ms <= MODEL_LIMIT;
@@ -108,7 +81,9 @@ function score({ name, events, ms, exit, script, frozen }) {
   return row;
 }
 
-const sessions = names.map((n) => [n, prepare(n)]).map(([n, cwd]) => session(n, cwd));
+const sessions = names.map((n) => [n, prepare(n)]).map(async ([n, cwd]) => ({
+  name: n, ...(await session({ cwd, prompt: prompt(n), model, budget: 1, limit: LIMIT, stop: STOP, transcript: join(out, `${n}.transcript.jsonl`) })),
+}));
 const rows = (await Promise.all(sessions)).map(score);
 const revision = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).trim();
 writeFileSync(join(out, "results.json"), JSON.stringify({ arm, model, revision, date: new Date().toISOString(), rows }, null, 2) + "\n");

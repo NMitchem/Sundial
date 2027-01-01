@@ -4,7 +4,7 @@
 const fail = (reason) => { throw new Error(reason); };
 const firstDay = (c) => c.absent.reduce((a, [, d]) => Math.min(a, d), c.days);
 const isAway = (c, n, d) => c.absent.some(([m, e]) => m === n && e === d);
-const price = (c, n, d) => (c.roster[n][d] === null ? 2 : 1) + Number(d % 7 === 5 || d % 7 === 6);
+const price = (c, n, d) => (c.price ? c.price[n][d] : (c.roster[n][d] === null ? 2 : 1) + Number(d % 7 === 5 || d % 7 === 6));
 // The shift worked on any day, including days before the roster starts.
 const pastShift = (c, n, d) => (d >= 0 ? c.roster[n][d] : d === -1 ? c.nurses[n].last : null);
 const pastWork = (c, n, d) => (d >= 0 ? c.roster[n][d] !== null : d >= -c.nurses[n].run);

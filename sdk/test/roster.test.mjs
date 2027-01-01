@@ -22,7 +22,7 @@ function legal(c, n, days) {
   );
 }
 
-const weight = (c, n, d) => (c.roster[n][d] === null ? 2 : 1) + (d % 7 > 4 ? 1 : 0);
+const weight = (c, n, d) => c.price?.[n][d] ?? (c.roster[n][d] === null ? 2 : 1) + (d % 7 > 4 ? 1 : 0);
 const away = (c, n, d) => c.absent.some(([m, e]) => m === n && e === d);
 
 // Every legal roster that keeps the past, with its price.
@@ -52,6 +52,7 @@ function draw(pick) {
     if (!c.roster.every((r, n) => legal({ ...c, absent: [] }, n, r))) continue;
     if (c.roster[0][start] === null) continue;
     c.need = Array.from({ length: days }, (_, d) => c.shifts.map((_, s) => Math.max(0, c.roster.filter((r) => r[d] === s).length - (pick(4) ? 0 : 1))));
+    if (pick(2)) c.price = c.roster.map((r) => r.map(() => 1 + pick(6)));
     return c;
   }
 }
@@ -135,6 +136,13 @@ test("a rule that lists one shift twice is refused", () => {
   assert.throws(() => checkProof(c, {}, proof([1, 1], [0])), /rule/);
   assert.throws(() => checkProof(c, {}, proof([1], [0, 0])), /rule/);
   assert.throws(() => checkProof(c, {}, proof([0], [1])), /rule/);
+});
+
+test("a malformed case is refused", () => {
+  const c = draw(random(5));
+  for (const change of [{ roster: c.roster.slice(1) }, { absent: [] }, { need: c.need.map((r) => r.slice(1)) }, { forbidden: [[0, 2]] },
+    { price: c.roster }, { nurses: c.nurses.map((n) => ({ ...n, run: 1, last: null })) }, { absent: [[0, 99]] }])
+    assert.throws(() => new Desk({ ...c, ...change }), /Invalid case/);
 });
 
 test("plans that break one rule are refused by name", () => {
