@@ -4,8 +4,8 @@
 //   npm run demo && node bench/drag.mjs --show     a window on this display
 //
 // Add --seconds 5 for a short try, or --out FILE for every sample. Keep the
-// window in front and leave the mouse alone while it runs. The page under test
-// isn't changed. We listen from outside it.
+// window in front and the pointer off it while it runs. A drag that's cut short
+// fails. The page under test isn't changed. We listen from outside it.
 import { writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
@@ -18,7 +18,9 @@ const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executabl
 
 // `edit` events change the plan. `result` is rewritten once the new plan is checked and on the page.
 function listen({ edit, selector, result }) {
-  const log = (window.log = { edits: [], results: [], frames: [], long: [] });
+  const log = (window.log = { edits: [], results: [], frames: [], long: [], released: [] });
+  // The real pointer over the window can let go of the slider. Nothing is edited after that.
+  for (const type of ["pointermove", "pointerup", "pointercancel"]) document.addEventListener(type, (e) => e.buttons || log.released.push(e.timeStamp), true);
   document.addEventListener(edit, (e) => e.target.closest(selector) && log.edits.push(e.timeStamp), true);
   new MutationObserver(() => log.results.push(performance.now())).observe(document.querySelector(result), { childList: true, characterData: true, subtree: true });
   new PerformanceObserver((list) => list.getEntries().forEach((e) => log.long.push([e.startTime, e.duration]))).observe({ type: "long-animation-frame" });
@@ -46,7 +48,7 @@ function report(log, sent) {
     p50: at(latency, 0.5), p95: at(latency, 0.95), max: at(latency, 1),
     onTime: late.filter((x) => !x).length / late.length,
     longFrames: frames.filter(([, ran], i) => i && during(ran) && ran - frames[i - 1][1] > 1.5 * refresh).length, frames: frames.filter(([, ran]) => during(ran)).length,
-    over50ms: log.long.filter(([t]) => during(t)).length,
+    over50ms: log.long.filter(([t]) => during(t)).length, seconds: (span[1] - span[0]) / 1000,
   };
 }
 
@@ -58,6 +60,9 @@ async function open(hash) {
   return page;
 }
 
+// `--interrupt` lets go halfway, or freezes the slider, to check that we notice.
+const interrupt = { release: (page) => page.mouse.up(), freeze: (page) => page.evaluate(() => (document.querySelector("#budget").disabled = true)) }[flag("--interrupt")];
+
 async function drag() {
   const page = await open("farm"), box = await page.locator("#budget").boundingBox(), y = box.y + box.height / 2;
   const x = (t) => box.x + box.width * (0.5 + 0.46 * Math.sin(t * 1.7) * Math.cos(t * 0.31));
@@ -65,13 +70,20 @@ async function drag() {
   await page.mouse.down();
   await page.evaluate(listen, { edit: "input", selector: "#budget", result: "#amount" });
   await sleep(500);
-  let sent = 0;
+  let sent = 0, checked = 0;
   const start = performance.now(), passed = () => (performance.now() - start) / 1000;
+  const held = async () => {
+    const quiet = await page.evaluate(() => (window.log.released.length ? Infinity : performance.now() - (window.log.edits.at(-1) ?? -Infinity)));
+    if (quiet > 1000) throw new Error(`The drag was interrupted about ${passed().toFixed(0)} s in. The real pointer may have taken over. Keep it off the window and run this again`);
+  };
   while (passed() < seconds) {
     await page.mouse.move(x(passed()), y);
     sent++;
+    if (interrupt && passed() > seconds / 2) await interrupt(page);
+    if (passed() > checked + 1) (checked = passed(), await held());
     await sleep(4);
   }
+  await held();
   await page.mouse.up();
   await sleep(300);
   const log = await page.evaluate(() => window.log);

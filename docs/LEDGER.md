@@ -255,3 +255,8 @@ Our recorder was wrong at first. It called every update on time while we made
 every one 25 ms late. Test a stopwatch before trusting it.
 
 **Next.** One run of `npm run bench:drag -- --show` on a real display.
+
+**Later that day.** We ran it twice on the Mac's 120 Hz screen. The 90 hires
+pass at 2.3 ms p95. The drag was cut off both times, after 4 seconds and after 1,
+so it has no result. Worse, the recorder passed the 4-second one. It compared the
+slider with the page and both had stopped. It now fails when the edits stop.

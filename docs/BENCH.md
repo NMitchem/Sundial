@@ -275,7 +275,13 @@ Run `npm run demo` and open `demo/gpu.html` in a WebGPU browser. The optional [h
 
 Five of the 1,592 mouse moves produced no edit. We didn't look into why. The last position matched the page.
 
-**This isn't a display measurement.** Headless Chrome keeps time without a screen. Run `npm run bench:drag -- --show` for a window on a real one. Our first version called everything on time even with every answer 25 ms late, so we slowed the page on purpose to check this one. It then reports 0% on time, and 91% when about one answer in ten is late.
+**This isn't a display measurement.** Headless Chrome keeps time without a screen. Run `npm run bench:drag -- --show` for a window on a real one, and keep the pointer off it.
+
+**On a real display, 2027-01-01, half done.** We tried twice on the Mac's built-in Liquid Retina XDR, which ran at 120 refreshes a second. That leaves half the time the plan's 60 Hz does. All 90 hires were answered in the first run, with p50 / p95 / max at 0.9 / 2.3 / 5.3 ms, 96.7% on time and 2 long frames of 356. The load average was over 70, from other work. **The drag has no result.** Something let go of the slider after 4 seconds in the first run and about 1 in the second. We suspect the real pointer and haven't confirmed it.
+
+The recorder passed that first drag. It had 212 edits where the headless run had 1,587, and the last position still matched the page because both had stopped. Now it stops with an error when edits dry up. We checked that by letting go of the slider halfway, and by freezing it.
+
+An earlier fault was in the timing. Our first version called everything on time even with every answer 25 ms late, so we slowed the page on purpose to check this one. It then reports 0% on time, and 91% when about one answer in ten is late.
 
 ## Original Rust and WebGPU LP solver
 
