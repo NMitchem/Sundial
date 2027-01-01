@@ -26,3 +26,23 @@ node bench/roster/fetch.mjs
 node bench/roster/run.mjs
 node --test test/roster.test.mjs
 ```
+
+## First result, January 1, 2027
+
+Revision `a9b44b8`, Apple M4 Pro, Node 24.13.1, HiGHS 1.16.1 Wasm. All three predictions held. [Raw rows](results/2027-01-01-ward32-first.json).
+
+| Milliseconds over 36 cases | p50 | p95 | Max |
+| --- | ---: | ---: | ---: |
+| Build the model and find the cheapest repair | 5.2 | 17.4 | 18.2 |
+| Price every nurse, with plans and proofs | 70.1 | 637.7 | 663.9 |
+| Check all of those plans and proofs | 10.2 | 55.5 | 64.0 |
+| **Total** | **90.4** | **694.9** | **699.6** |
+| Without reuse, one new model per nurse (one run, no checks) | 268.8 | 2,495.8 | 2,942.3 |
+| For one lost shift, price every nurse taking it (no checks) | 19.1 | 58.3 | 65.6 |
+
+- **All 36 costs and nurse counts match the published table.** Only the counts can be compared, because the table doesn't list each nurse.
+- **Every price has a whole-month plan that passes the checker.** Of 1,141 answers, 1,130 also have a proof. The other 11 rest on HiGHS's integer search alone.
+- **All 12,231 lost-shift questions were settled.** The checker accepted 10,635 plans with proofs and 290 proofs that the swap is impossible. In the other 1,306 the nurse was away that day.
+- **Fractions cause the slow tail.** 121 answers needed the integer search, and it took about 80% of the time. In 110 of them the linear bound already equalled the best price.
+
+This needed no specialized method. It is a few hundred lines over a general solver.
