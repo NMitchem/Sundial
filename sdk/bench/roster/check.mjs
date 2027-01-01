@@ -10,6 +10,23 @@ const price = (c, n, d) => (c.price ? c.price[n][d] : (c.roster[n][d] === null ?
 const pastShift = (c, n, d) => (d >= 0 ? c.roster[n][d] : d === -1 ? c.nurses[n].last : null);
 const pastWork = (c, n, d) => (d >= 0 ? c.roster[n][d] !== null : d >= -c.nurses[n].run);
 
+/** What one permitted change means: the case and the question with it made. */
+export function applyEdit(c, question, edit) {
+  if (edit.askAgain === undefined) return [relax(c, edit), question];
+  const keep = (question.keep ?? []).filter((k) => String(k) !== String(edit.askAgain));
+  if (keep.length === (question.keep ?? []).length) fail("edit");
+  return [c, { ...question, keep }];
+}
+
+function relax(c, edit) {
+  const nurses = (n, field) => c.nurses.map((x, i) => (i === n ? { ...x, [field]: x[field] + 1 } : x));
+  if (edit.extraShift !== undefined) return { ...c, nurses: nurses(edit.extraShift, "maxShifts") };
+  if (edit.extraDayInARow !== undefined) return { ...c, nurses: nurses(edit.extraDayInARow, "maxRun") };
+  const [day, shift] = edit.leaveShort;
+  if (!(c.need[day][shift] > 0)) fail("edit");
+  return { ...c, need: c.need.map((r, d) => (d === day ? r.map((k, s) => (s === shift ? k - 1 : k)) : r)) };
+}
+
 /** Walk the roster day by day. Returns its price, or throws the first broken rule. */
 export function checkPlan(c, plan, question = {}) {
   const start = firstDay(c), staffed = c.need.map((r) => r.map(() => 0));
@@ -36,6 +53,7 @@ export function checkPlan(c, plan, question = {}) {
     if (question.involve === n && !changed) fail("question");
   });
   staffed.forEach((r, d) => r.forEach((k, s) => d >= start && k < c.need[d][s] && fail(`need ${d},${s}`)));
+  for (const [n, d] of question.keep ?? []) if (plan[n][d] !== c.roster[n][d]) fail("question");
   if (question.take && plan[question.take[0]][question.take[1]] !== question.take[2]) fail("question");
   return total;
 }
@@ -96,7 +114,7 @@ export function checkProof(c, question, proof, impossible = false) {
     limits += times * limit;
     for (const [n, d, s, k] of cells) credit.set(`${n},${d},${s}`, (credit.get(`${n},${d},${s}`) ?? 0) + times * k);
   }
-  const wish = new Map();
+  const wish = new Map(), kept = new Set((question.keep ?? []).map(String));
   let goal = 1, alone = 0;
   if (impossible && question.involve !== undefined) {
     const [cells, limit] = rule(c, ["ask", question.involve], question);
@@ -107,15 +125,17 @@ export function checkProof(c, question, proof, impossible = false) {
   for (let n = 0; n < c.nurses.length; n++)
     for (let d = start; d < c.days; d++) {
       if (isAway(c, n, d)) continue;
-      const was = c.roster[n][d], fixed = !impossible && question.take?.[0] === n && question.take[1] === d;
-      let best = fixed ? Infinity : impossible || was === null ? 0 : price(c, n, d) * unit, plain = 0;
-      c.shifts.forEach((_, s) => {
-        if (fixed && question.take[2] !== s) return;
-        const cost = impossible ? wish.get(`${n},${d},${s}`) ?? 0 : was === s ? 0 : price(c, n, d);
-        const paid = credit.get(`${n},${d},${s}`) ?? 0;
+      const was = c.roster[n][d];
+      let choices = [null, ...c.shifts.keys()];
+      if (kept.has(`${n},${d}`)) choices = [was];
+      if (!impossible && question.take?.[0] === n && question.take[1] === d) choices = choices.filter((s) => s === question.take[2]);
+      let best = Infinity, plain = Infinity;
+      for (const s of choices) {
+        const paid = s === null ? 0 : credit.get(`${n},${d},${s}`) ?? 0;
+        const cost = impossible ? (s === null ? 0 : wish.get(`${n},${d},${s}`) ?? 0) : was === s ? 0 : price(c, n, d);
         best = Math.min(best, cost * unit - paid);
         plain = Math.min(plain, -paid);
-      });
+      }
       sum += best;
       alone += plain;
     }
@@ -123,4 +143,32 @@ export function checkProof(c, question, proof, impossible = false) {
   if (!impossible) return Math.ceil(sum / unit);
   const asked = !past && (question.involve !== undefined || question.take !== undefined);
   return alone + limits > 0 || (asked && sum > -goal * unit);
+}
+
+const planCost = ([c, question], roster) => checkPlan(c, roster, question);
+
+/**
+ * Confirm that no cheaper permitted change would do, and that the chosen one
+ * does. Every cheaper change must be ruled out by one of the supplied proofs.
+ * Equally priced changes must not allow a cheaper repair. Throws otherwise.
+ */
+export function checkUnlock(c, question, edits, result) {
+  const ruledOut = (edit) => result.proofs.some((p) => {
+    try { return checkProof(...applyEdit(c, question, edit), p, true); } catch { return false; }
+  });
+  if (!result.proofs.some((p) => checkProof(c, question, p, true))) fail("already possible");
+  if (result.status === "impossible") {
+    if (!edits.every(ruledOut)) fail("unproved");
+    return null;
+  }
+  const { edit, answer, tied } = result, price = edits.find((e) => JSON.stringify(e) === JSON.stringify(edit))?.price;
+  if (price === undefined) fail("edit");
+  const cost = planCost(applyEdit(c, question, edit), answer.roster);
+  for (const other of edits) {
+    if (other.price > price || JSON.stringify(other) === JSON.stringify(edit) || ruledOut(other)) continue;
+    const proof = other.price === price && tied.find((t) => JSON.stringify(t.edit) === JSON.stringify(other))?.proof;
+    if (!proof || checkProof(...applyEdit(c, question, other), proof) < cost) fail("unproved");
+  }
+  if (checkProof(...applyEdit(c, question, edit), answer.proof) !== cost) fail("unproved");
+  return { price, cost };
 }

@@ -9,6 +9,7 @@ const desk = new Desk(roster);      // one model, kept alive
 desk.repair();                      // the cheapest repair
 desk.involve(2);                    // the cheapest repair that changes one of nurse 2's days
 desk.take(2, 9, 0);                 // the cheapest repair in which nurse 2 works shift 0 on day 9
+desk.refuse([[2, 9], [4, 9]]);      // the cheapest repair that leaves those [nurse, day] pairs alone
 desk.dispose();
 ```
 
@@ -34,6 +35,19 @@ Days before `from` are past and never change. A day someone is absent costs noth
 
 `{ status: "optimal", cost, roster, how, proof }` or `{ status: "impossible", how, proof }`. An impossible answer has no proof when `how` is `"absent"`, `"past"` or `"search"`, which means the solver looked and found nothing. `cost` is the full price of that repair. Subtract `desk.repair().cost` for the extra.
 
-`checkPlan(roster, answer.roster, question)` walks the plan day by day and returns its price, or throws the first broken rule. `checkProof(roster, question, answer.proof)` returns a price no legal repair can beat. For an impossible answer, add `true` as a fourth argument and it returns whether the proof rules the question out. Use `{}`, `{ involve: n }` or `{ take: [n, day, shift] }` as the question. Neither uses the solver.
+`checkPlan(roster, answer.roster, question)` walks the plan day by day and returns its price, or throws the first broken rule. `checkProof(roster, question, answer.proof)` returns a price no legal repair can beat. For an impossible answer, add `true` as a fourth argument and it returns whether the proof rules the question out. Use `{}`, `{ involve: n }` or `{ take: [n, day, shift] }` as the question. Add `keep: [[n, day], …]` to any of them for days that must stay as published. Neither uses the solver.
+
+## When nothing works
+
+`unlock(roster, desk, question, edits)` from `unlock.mjs` finds the cheapest single change that makes an impossible question possible. You list the changes you would allow, each with a whole-number `price` and one of these:
+
+| Change | Meaning |
+| --- | --- |
+| `askAgain: [n, day]` | Drop that pair from `keep`. |
+| `extraShift: n` | One more shift in total. |
+| `extraDayInARow: n` | One more day in a row. |
+| `leaveShort: [day, shift]` | One person fewer on that shift. |
+
+It never changes a rule you didn't list, and there is no edit for the rest rule. Between equally priced changes it picks the one with the cheapest repair. It never adds your price to the repair's. The answer is `unlocked` with the change and the repair, `possible` if nothing had to change, or `impossible`. `checkUnlock(roster, question, edits, result)` confirms that no cheaper change on your list would do, without the solver. It throws `unproved` when the evidence falls short.
 
 A rule that isn't in the table isn't checked. Add it to your own check before you act on a plan.

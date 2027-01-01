@@ -76,6 +76,30 @@ Revision `5c1ba8f`, same machine. All four predictions held for the 19-nurse war
 - **Reuse against a new model per nurse:** 4.5× at p95 on one ward and 2.5× on the other. M5 asks for 3×, so count it as unmet.
 - **Don't credit pinning with the whole drop from 695 ms.** The machine was quieter in the second run. The row without pinning comes from the same run and is the fair comparison.
 
+## What would have to change? Fixed before the 32-nurse ward was run
+
+This is the first test of [M6](../../../PLAN.md). We built it on the 19-nurse ward and held back the 32-nurse one. Before this was fixed we had looked at two things on that ward: the published prices, and which rule blocks a nurse from taking a lost shift.
+
+For each published incident, [`changes.mjs`](changes.mjs) asks three things.
+
+1. **Is a full repair worth it?** Compare it with direct replacement, where only people who are off on a day someone is lost may change.
+2. **What does each "no" cost?** Draw one person from the current plan at random. They decline that day, every earlier refusal stands, and the plan is priced again. Go on until no repair is left.
+3. **What would bring one back?** Find the best single change of each kind: ask one person again, one extra shift, one extra day in a row, or one shift left short. Kinds are never compared on price, because we have no defensible price for any of them.
+
+[`general.mjs`](general.mjs) answers the third question with a separately written integer model. The refusals and swaps published with the study are checked too.
+
+**It passes** if every published price matches, every plan is legal, the general model never disagrees, at least 95% of the claims in the third question check out without a solver, and a full repair beats direct replacement at least once.
+
+**Predicted for 32 nurses.**
+
+- A full repair beats direct replacement on a quarter to a half of incidents. It was 20 of 32 on the smaller ward.
+- Asking the right person again always brings a repair back. Going back to the first person asked is as good in fewer than half.
+- An extra shift or an extra day in a row never helps once people have refused. Leaving a shift short always does.
+
+```sh
+node sdk/bench/roster/changes.mjs 32 --out /tmp/changes-32.json
+```
+
 ## What it can't show
 
 - The absences are published test cases on two wards from one hospital. The prices of changing a day are the study's, not a manager's.

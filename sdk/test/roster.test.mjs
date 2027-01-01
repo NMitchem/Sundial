@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkPlan, checkProof } from "../bench/roster/check.mjs";
+import { checkPlan, checkProof, checkUnlock } from "../bench/roster/check.mjs";
 import { Desk } from "../bench/roster/desk.mjs";
+import { unlock } from "../bench/roster/unlock.mjs";
 
 function random(seed) {
   return (n) => {
@@ -136,6 +137,92 @@ test("no change to a proof can raise the bound past the true price", () => {
     desk.dispose();
   }
   assert(tried > 500);
+});
+
+// Open days whose published shift somebody insists on keeping.
+function refusals(c, pick, most) {
+  const open = c.nurses.flatMap((_, n) => Array.from({ length: c.days - first(c) }, (_, i) => [n, first(c) + i])).filter(([n, d]) => !away(c, n, d));
+  return Array.from({ length: pick(most + 1) }, () => open.splice(pick(open.length), 1)[0]).filter(Boolean);
+}
+
+function ask(c, pick, most) {
+  const n = pick(c.nurses.length), q = { keep: refusals(c, pick, most) }, kind = pick(3);
+  if (kind === 1) q.involve = n;
+  if (kind === 2) q.take = [n, first(c) + pick(c.days - first(c)), pick(2)];
+  return q;
+}
+
+const fits = (c, q) => (r) =>
+  q.keep.every(([n, d]) => r[n][d] === c.roster[n][d]) &&
+  (!q.take || r[q.take[0]][q.take[1]] === q.take[2]) &&
+  (q.involve === undefined || r[q.involve].some((s, d) => d >= first(c) && !away(c, q.involve, d) && s !== c.roster[q.involve][d]));
+
+const cheapest = (c, q) => enumerate(c).filter((p) => fits(c, q)(p.rows)).reduce((a, p) => (a === null || p.price < a ? p.price : a), null);
+
+test("refusals agree with enumeration, in any order, and leave nothing behind", (t) => {
+  const pick = random(77), seen = { optimal: 0, impossible: 0, proved: 0 };
+  for (let i = 0; i < 90; i++) {
+    const c = draw(pick), desk = new Desk(c), before = desk.repair();
+    for (let j = 0; j < 8; j++) {
+      const q = ask(c, pick, 4), a = desk.answer(q), best = cheapest(c, q);
+      assert.equal(a.status === "optimal" ? a.cost : null, best);
+      seen[a.status]++;
+      if (best !== null) {
+        assert.equal(checkPlan(c, a.roster, q), best);
+        assert(checkProof(c, q, a.proof) <= best);
+        seen.proved += checkProof(c, q, a.proof) === best;
+        assert.equal(checkProof(c, q, { unit: 1, rules: [] }, true), false);
+      } else if (a.proof) assert(checkProof(c, q, a.proof, true)), seen.proved++;
+    }
+    const after = desk.answer({});
+    assert.deepEqual([after.status, after.cost], [before.status, before.cost]);
+    desk.dispose();
+  }
+  t.diagnostic(JSON.stringify(seen));
+  assert(seen.optimal > 250 && seen.impossible > 100);
+});
+
+test("the cheapest rule change agrees with trying them all, and its evidence checks out", (t) => {
+  const pick = random(123), seen = { unlocked: 0, impossible: 0, possible: 0, checked: 0, solved: 0, edits: 0 };
+  // What each change means, written out separately from check.mjs.
+  const change = (c, e) => {
+    const copy = structuredClone(c);
+    if (e.extraShift !== undefined) copy.nurses[e.extraShift].maxShifts++;
+    if (e.extraDayInARow !== undefined) copy.nurses[e.extraDayInARow].maxRun++;
+    if (e.leaveShort) copy.need[e.leaveShort[0]][e.leaveShort[1]]--;
+    return copy;
+  };
+  const asked = (q, e) => (e.askAgain ? { ...q, keep: q.keep.filter(([n, d]) => n !== e.askAgain[0] || d !== e.askAgain[1]) } : q);
+  for (let i = 0; i < 260; i++) {
+    const c = draw(pick), desk = new Desk(c), q = ask(c, pick, 4), edits = q.keep.map((k) => ({ price: 1 + pick(4), askAgain: k }));
+    c.nurses.forEach((_, n) => edits.push({ price: 1 + pick(3), extraShift: n }, { price: 2 + pick(3), extraDayInARow: n }));
+    for (let d = first(c); d < c.days; d++) for (const s of [0, 1]) if (c.need[d][s]) edits.push({ price: 3 + pick(3), leaveShort: [d, s] });
+    const r = unlock(c, desk, q, edits);
+    desk.dispose();
+    seen[r.status]++;
+    if (cheapest(c, q) !== null) { assert.equal(r.status, "possible"); continue; }
+    const works = edits.map((e) => ({ price: e.price, cost: cheapest(change(c, e), asked(q, e)) })).filter((e) => e.cost !== null).sort((a, b) => a.price - b.price || a.cost - b.cost);
+    seen.solved += r.solved;
+    if (r.edit) seen[Object.keys(r.edit)[1]] = (seen[Object.keys(r.edit)[1]] ?? 0) + 1;
+    seen.edits += edits.length;
+    if (!works.length) { assert.equal(r.status, "impossible"); if (!r.unresolved) assert.equal(checkUnlock(c, q, edits, r), null), seen.checked++; continue; }
+    assert.equal(r.status, "unlocked");
+    assert.deepEqual([r.edit.price, r.answer.cost], [works[0].price, works[0].cost]);
+    let verdict = null;
+    try { verdict = checkUnlock(c, q, edits, r); } catch (e) { assert.match(e.message, /unproved/); }
+    if (verdict) {
+      assert.deepEqual(verdict, works[0]);
+      seen.checked++;
+      // Overclaiming in any direction is refused.
+      assert.throws(() => checkUnlock(c, q, edits, { ...r, proofs: [] }));
+      assert.throws(() => checkUnlock(c, q, [{ ...r.edit, price: 0 }, ...edits], r));
+      assert.throws(() => checkUnlock(c, q, edits, { ...r, edit: { price: 1, extraShift: 99 } }));
+      assert.throws(() => checkUnlock(c, q, edits, { status: "impossible", proofs: r.proofs }));
+      assert.throws(() => checkUnlock(c, q, edits, { ...r, answer: { ...r.answer, roster: c.roster } }));
+    }
+  }
+  t.diagnostic(JSON.stringify(seen));
+  assert(seen.unlocked > 40 && seen.impossible > 20 && seen.checked > 60);
 });
 
 test("a shift nobody can work makes the roster impossible, with a proof", () => {

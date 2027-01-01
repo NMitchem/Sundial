@@ -29,7 +29,7 @@ function validate(c) {
 const whole = (x) => x.every((v) => Math.abs(v - Math.round(v)) < 1e-6);
 
 export class Desk {
-  #c; #start; #cell = new Map(); #cells = []; #cost = []; #rows = []; #base = 0; #askRow; #lp; #ip; #home; #best; #pins; #conflict;
+  #c; #start; #cell = new Map(); #cells = []; #cost = []; #rows = []; #base = 0; #askRow; #lp; #ip; #home; #best; #pins; #gaps;
 
   /** `pin: false` sends every fractional answer straight to the integer program. */
   constructor(c, { pin = true } = {}) {
@@ -115,6 +115,15 @@ export class Desk {
     return m;
   }
 
+  // Refused changes stay as published until the question is over.
+  #hold(m, keep = [], on) {
+    for (const [n, d] of keep) {
+      if (d < this.#start) continue;
+      const was = this.#c.roster[n][d];
+      this.#c.shifts.forEach((_, s) => m.changeColBounds(this.#cell.get(`${n},${d},${s}`), on && was === s ? 1 : 0, on && was !== s ? 0 : 1));
+    }
+  }
+
   // Apply one question to a model, or put the model back.
   #pose(m, q, on) {
     if (q.involve !== undefined) {
@@ -154,6 +163,18 @@ export class Desk {
       return this.#c.roster[n][d] === s ? this.repair() : { status: "impossible", how: "past" };
     }
     if (q.take && !this.#cell.has(String(q.take))) return { status: "impossible", how: "absent" };
+    for (const [n, d] of q.keep ?? []) {
+      if (!(this.#c.roster[n]?.[d] !== undefined) || (d >= this.#start && !this.#cell.has(`${n},${d},0`))) throw new TypeError(`Invalid question: keep ${n},${d}`);
+      if (q.take?.[0] === n && q.take[1] === d && q.take[2] !== this.#c.roster[n][d]) return { status: "impossible", how: "linear", proof: { unit: 1, rules: [] } };
+    }
+    this.#hold(lp, q.keep, true);
+    const a = this.#search(q);
+    this.#hold(lp, q.keep, false);
+    return a;
+  }
+
+  #search(q) {
+    const lp = this.#lp;
     if (this.#home) lp.setBasis(this.#home);
     this.#pose(lp, q, true);
     const s = this.#run(lp);
@@ -164,9 +185,11 @@ export class Desk {
     this.#pose(lp, q, false);
     if (found) return { status: "optimal", how: found === s.colValue ? "linear" : "pinned", cost: bound, roster: this.#roster(found), proof };
     this.#ip ??= this.#model(true);
+    this.#hold(this.#ip, q.keep, true);
     this.#pose(this.#ip, q, true);
     const w = this.#run(this.#ip), cost = w && Math.round(this.#ip.getObjectiveValue() + this.#base);
     this.#pose(this.#ip, q, false);
+    this.#hold(this.#ip, q.keep, false);
     if (!w) return { status: "impossible", how: "search" };
     // The linear bound still proves the cost when no whole number fits between them.
     return { status: "optimal", how: bound === cost ? "search, proved" : "search", cost, roster: this.#roster(w.colValue), proof };
@@ -200,8 +223,8 @@ export class Desk {
   #impossible(q) {
     const lp = this.#lp;
     this.#pose(lp, q, false);
-    this.#conflict ??= this.#contradiction();
-    if (this.#conflict.proof) return { status: "impossible", how: "linear", proof: this.#conflict.proof };
+    const conflict = this.#contradiction(q.keep);
+    if (conflict) return { status: "impossible", how: "linear", proof: conflict };
     if (q.involve === undefined && !q.take) return { status: "impossible", how: "search" };
     const cost = Array(this.#cells.length).fill(0), ask = q.involve !== undefined && this.#rows[this.#askRow + q.involve];
     if (ask) ask.cols.forEach((j, i) => (cost[j] = -ask.values[i]));
@@ -215,13 +238,16 @@ export class Desk {
 
   // Let shifts go short and count the gaps. If the count can't reach zero, the
   // rules contradict each other, and the prices of the gaps say which ones.
-  #contradiction() {
-    const m = this.#model(false), gaps = this.#rows.flatMap((r, i) => (r.name[0] === "need" && r.lo > 0 ? [i] : []));
-    m.changeColsCost({ kind: "range", from: 0, to: this.#cells.length - 1 }, Array(this.#cells.length).fill(0));
-    for (const i of gaps) m.addCol(1, 0, FREE, { indices: [i], values: [1] });
-    const s = this.#run(m), proof = s && m.getObjectiveValue() > 1e-6 ? this.#proof(s.rowDual) : null;
-    m.dispose();
-    return { proof };
+  #contradiction(keep) {
+    if (!this.#gaps) {
+      const m = (this.#gaps = this.#model(false));
+      m.changeColsCost({ kind: "range", from: 0, to: this.#cells.length - 1 }, Array(this.#cells.length).fill(0));
+      this.#rows.forEach((r, i) => r.name[0] === "need" && r.lo > 0 && m.addCol(1, 0, FREE, { indices: [i], values: [1] }));
+    }
+    this.#hold(this.#gaps, keep, true);
+    const s = this.#run(this.#gaps), proof = s && this.#gaps.getObjectiveValue() > 1e-6 ? this.#proof(s.rowDual) : null;
+    this.#hold(this.#gaps, keep, false);
+    return proof;
   }
 
   /** One question on its own, without solving for the cheapest repair first. */
@@ -246,6 +272,12 @@ export class Desk {
     return this.#answer({ take: [n, d, s] });
   }
 
+  /** The cheapest repair that leaves these [nurse, day] pairs as published. */
+  refuse(keep) {
+    this.repair();
+    return this.#answer({ keep });
+  }
+
   get size() {
     return { columns: this.#cells.length, rows: this.#rows.length };
   }
@@ -253,5 +285,6 @@ export class Desk {
   dispose() {
     this.#lp.dispose();
     this.#ip?.dispose();
+    this.#gaps?.dispose();
   }
 }
