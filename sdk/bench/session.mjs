@@ -1,14 +1,15 @@
 // One fresh agent session with no project instructions, plugins or memory.
-// Costs real tokens. Used by first-use/ and ward-use/.
+// Costs real tokens. Used by first-use/, ward-use/ and host/.
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Run a prompt in `cwd`. Copies plan.mjs aside at `limit` ms, and stops the session at `stop` ms. */
-export async function session({ cwd, prompt, model, budget, limit, stop, transcript }) {
+/** Run a prompt in `cwd`. Copies plan.mjs aside at `limit` ms, and stops the session at `stop` ms. With `only`, those exact commands are approved, along with edits inside `cwd`. */
+export async function session({ cwd, prompt, model, budget, limit, stop, transcript, only }) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("CLAUDE")));
   const args = ["-p", prompt, "--model", model, "--output-format", "stream-json", "--verbose", "--setting-sources", "project", "--strict-mcp-config",
-    "--disable-slash-commands", "--no-session-persistence", "--permission-mode", "auto", "--tools", "Bash,Read,Write,Edit", "--max-budget-usd", String(budget)];
+    "--disable-slash-commands", "--no-session-persistence", "--max-budget-usd", String(budget),
+    ...(only ? ["--permission-mode", "acceptEdits", "--tools", "Bash", "--allowedTools", ...only.map((c) => `Bash(${c})`)] : ["--permission-mode", "auto", "--tools", "Bash,Read,Write,Edit"])];
   const events = [], start = performance.now(), at = () => Math.round(performance.now() - start);
   const child = spawn("claude", args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
   const script = join(cwd, "plan.mjs"), frozen = join(cwd, "plan-at-limit.mjs");
