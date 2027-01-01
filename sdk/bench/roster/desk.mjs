@@ -37,20 +37,37 @@ export class Desk {
     this.#c = c;
     this.#pins = pin;
     this.#start = c.from ?? Math.min(...c.absent.map(([, d]) => d));
-    const away = new Set(c.absent.map(String)), { nurses, shifts, days, roster } = c, start = this.#start;
-    for (let n = 0; n < nurses.length; n++)
-      for (let d = start; d < days; d++) {
+    const away = new Set(c.absent.map(String));
+    for (let n = 0; n < c.nurses.length; n++)
+      for (let d = this.#start; d < c.days; d++) {
         if (away.has(String([n, d]))) continue;
-        const was = roster[n][d], price = c.price?.[n][d] ?? (was === null ? 2 : 1) + (d % 7 > 4 ? 1 : 0);
-        if (was !== null) this.#base += price;
-        for (let s = 0; s < shifts.length; s++) {
+        for (let s = 0; s < c.shifts.length; s++) {
           this.#cell.set(`${n},${d},${s}`, this.#cells.length);
           this.#cells.push([n, d, s]);
-          this.#cost.push(was === null ? price : was === s ? -price : 0);
         }
       }
+    this.#charge();
     this.#write();
     this.#lp = this.#model(false);
+  }
+
+  // Leaving a day alone is free, so a worked one is charged up front and refunded.
+  #charge() {
+    const { roster, price } = this.#c;
+    this.#base = 0;
+    this.#cost = this.#cells.map(([n, d, s]) => {
+      const was = roster[n][d], p = price?.[n][d] ?? (was === null ? 2 : 1) + (d % 7 > 4 ? 1 : 0);
+      if (was === s) this.#base += p;
+      return was === null ? p : was === s ? -p : 0;
+    });
+  }
+
+  /** Ask the next questions at other prices, on the same model. */
+  reprice(price) {
+    validate((this.#c = { ...this.#c, price }));
+    this.#charge();
+    this.#best = undefined;
+    for (const m of [this.#lp, this.#ip]) m?.changeColsCost({ kind: "range", from: 0, to: this.#cells.length - 1 }, this.#cost);
   }
 
   #at(n, days, shifts) {
@@ -131,6 +148,7 @@ export class Desk {
       m.changeRowBounds(i, on ? this.#rows[i].asked : -FREE, FREE);
     }
     if (q.take) m.changeColBounds(this.#cell.get(String(q.take)), on ? 1 : 0, 1);
+    if (q.avoid) m.changeColBounds(this.#cell.get(String(q.avoid)), 0, on ? 0 : 1);
   }
 
   #run(m) {
@@ -163,9 +181,11 @@ export class Desk {
       return this.#c.roster[n][d] === s ? this.repair() : { status: "impossible", how: "past" };
     }
     if (q.take && !this.#cell.has(String(q.take))) return { status: "impossible", how: "absent" };
+    if (q.avoid && (q.take || q.involve !== undefined || !this.#cell.has(String(q.avoid)))) throw new TypeError("Invalid question: avoid");
     for (const [n, d] of q.keep ?? []) {
       if (!(this.#c.roster[n]?.[d] !== undefined) || (d >= this.#start && !this.#cell.has(`${n},${d},0`))) throw new TypeError(`Invalid question: keep ${n},${d}`);
       if (q.take?.[0] === n && q.take[1] === d && q.take[2] !== this.#c.roster[n][d]) return { status: "impossible", how: "linear", proof: { unit: 1, rules: [] } };
+      if (q.avoid?.[0] === n && q.avoid[1] === d && q.avoid[2] === this.#c.roster[n][d]) return { status: "impossible", how: "linear", proof: { unit: 1, rules: [] } };
     }
     this.#hold(lp, q.keep, true);
     const a = this.#search(q);
@@ -223,7 +243,7 @@ export class Desk {
   #impossible(q) {
     const lp = this.#lp;
     this.#pose(lp, q, false);
-    const conflict = this.#contradiction(q.keep);
+    const conflict = this.#contradiction(q);
     if (conflict) return { status: "impossible", how: "linear", proof: conflict };
     if (q.involve === undefined && !q.take) return { status: "impossible", how: "search" };
     const cost = Array(this.#cells.length).fill(0), ask = q.involve !== undefined && this.#rows[this.#askRow + q.involve];
@@ -238,14 +258,16 @@ export class Desk {
 
   // Let shifts go short and count the gaps. If the count can't reach zero, the
   // rules contradict each other, and the prices of the gaps say which ones.
-  #contradiction(keep) {
+  #contradiction({ keep, avoid }) {
     if (!this.#gaps) {
       const m = (this.#gaps = this.#model(false));
       m.changeColsCost({ kind: "range", from: 0, to: this.#cells.length - 1 }, Array(this.#cells.length).fill(0));
       this.#rows.forEach((r, i) => r.name[0] === "need" && r.lo > 0 && m.addCol(1, 0, FREE, { indices: [i], values: [1] }));
     }
     this.#hold(this.#gaps, keep, true);
+    this.#pose(this.#gaps, { avoid }, true);
     const s = this.#run(this.#gaps), proof = s && this.#gaps.getObjectiveValue() > 1e-6 ? this.#proof(s.rowDual) : null;
+    this.#pose(this.#gaps, { avoid }, false);
     this.#hold(this.#gaps, keep, false);
     return proof;
   }

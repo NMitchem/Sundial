@@ -51,6 +51,7 @@ export function generalUnlock(c, question, edits) {
     else add([[x(n, d, was), 1], ...again.map(([j]) => [j, 1])], 1, INF);
   }
   if (question.take) lower[x(...question.take)] = 1;
+  if (question.avoid) upper[x(...question.avoid)] = 0;
   if (lower.some((l, j) => l > upper[j])) return { price: null };
 
   const starts = [0], indices = [], values = [];

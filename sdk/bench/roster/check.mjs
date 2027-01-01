@@ -55,6 +55,7 @@ export function checkPlan(c, plan, question = {}) {
   staffed.forEach((r, d) => r.forEach((k, s) => d >= start && k < c.need[d][s] && fail(`need ${d},${s}`)));
   for (const [n, d] of question.keep ?? []) if (plan[n][d] !== c.roster[n][d]) fail("question");
   if (question.take && plan[question.take[0]][question.take[1]] !== question.take[2]) fail("question");
+  if (question.avoid && plan[question.avoid[0]][question.avoid[1]] === question.avoid[2]) fail("question");
   return total;
 }
 
@@ -129,6 +130,9 @@ export function checkProof(c, question, proof, impossible = false) {
       let choices = [null, ...c.shifts.keys()];
       if (kept.has(`${n},${d}`)) choices = [was];
       if (!impossible && question.take?.[0] === n && question.take[1] === d) choices = choices.filter((s) => s === question.take[2]);
+      if (question.avoid?.[0] === n && question.avoid[1] === d) choices = choices.filter((s) => s !== question.avoid[2]);
+      // A day that must stay as it is and must change leaves nothing to choose.
+      if (!choices.length) return impossible || fail("question");
       let best = Infinity, plain = Infinity;
       for (const s of choices) {
         const paid = s === null ? 0 : credit.get(`${n},${d},${s}`) ?? 0;
@@ -171,4 +175,60 @@ export function checkUnlock(c, question, edits, result) {
   }
   if (checkProof(...applyEdit(c, question, edit), answer.proof) !== cost) fail("unproved");
   return { price, cost };
+}
+
+/** The case after `k` steps of a price change. No price falls below 0. */
+export function reprice(c, { days, step }, k) {
+  if (!Number.isSafeInteger(k) || k < 0 || Math.abs(step) !== 1) fail("change");
+  const grid = c.roster.map((r, n) => r.map((_, d) => price(c, n, d))), moved = new Set(days.map(String));
+  return { ...c, price: grid.map((r, n) => r.map((p, d) => (moved.has(`${n},${d}`) ? Math.max(0, p + step * k) : p))) };
+}
+
+/** Steps where a falling price reaches 0 and stops. Between them, every plan's price is a straight line. */
+export function bends(c, { days, step, most }) {
+  const ends = step > 0 ? [] : days.map(([n, d]) => price(c, n, d)).filter((p) => p > 0 && p < most);
+  return [...new Set([0, ...ends, most])].sort((a, b) => a - b);
+}
+
+/**
+ * Confirm the first step at which a choice is best, the first at which it's
+ * needed, and that no smaller step would do. Throws otherwise.
+ *
+ * Each point supplies a plan and a proof for both sides. Between two points with
+ * no bend in between, every plan's price is a straight line, so the cheapest
+ * price can't drop below the line joining two proven ones.
+ */
+export function checkPrefer(c, question, change, result) {
+  const { take, keep } = question, { best, needed, points } = result, { most } = change;
+  if (result.status === "impossible") {
+    if (!checkProof(c, question, result.proof, true)) fail("unproved");
+    return null;
+  }
+  if (!Number.isSafeInteger(most) || most < 0 || most > 1e6) fail("change");
+  const step = (k) => k === null || (Number.isSafeInteger(k) && k >= 0 && k <= most);
+  if (!step(best) || !step(needed) || (needed !== null && (best === null || best > needed))) fail("steps");
+  const sides = [{ keep, take }, { keep, avoid: take }], last = needed ?? most;
+  // With no legal repair left without it, a choice that works is needed at any price.
+  if (result.never) {
+    if (best !== 0 || needed !== 0 || !checkProof(c, sides[1], result.never, true)) fail("unproved");
+    checkPlan(c, result.plan, sides[0]);
+    return { best, needed };
+  }
+  const known = points.map(({ k, answers }) => {
+    const at = reprice(c, change, k);
+    return { k, answers, low: sides.map((q, i) => checkProof(at, q, answers[i].proof)) };
+  });
+  // In order, past the last claim, and with no bend hidden between two of them.
+  if (!known.length || known.at(-1).k < last || known.some((p, i) => i && p.k <= known[i - 1].k)) fail("points");
+  if (bends(c, change).some((k) => k <= known.at(-1).k && !known.some((p) => p.k === k))) fail("points");
+  for (let k = 0, i = 0; k <= last; k++) {
+    while (known[i].k < k) i++;
+    const b = known[i], a = b.k === k ? b : known[i - 1], at = reprice(c, change, k), width = b.k - a.k;
+    const low = sides.map((_, j) => (width ? Math.ceil((a.low[j] * (b.k - k) + b.low[j] * (k - a.k)) / width) : a.low[j]));
+    const high = sides.map((q, j) => Math.min(...[a, b].map((p) => checkPlan(at, p.answers[j].roster, q))));
+    const says = (yes, no, claim) => { if (!(claim ? yes : no)) fail("unproved"); };
+    if (best === null || k <= best) says(high[0] <= low[1], low[0] > high[1], k === best);
+    if (best !== null && k >= best) says(high[0] < low[1], low[0] >= high[1], k === needed);
+  }
+  return { best, needed };
 }

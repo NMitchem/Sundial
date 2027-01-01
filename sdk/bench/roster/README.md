@@ -124,6 +124,45 @@ Revision `3fb9ea7`. Raw rows for [19 nurses](results/2027-01-01-changes19.json) 
 - **The refusals are simulated.** Nobody declined anything. An earlier version always had the earliest person decline, and there going back to the first person was as good in 30 of 31. The order matters that much.
 - **Some requests can't be unlocked.** On both wards, all 436 single nurses who couldn't take a lost shift were blocked by rest after a shift already worked. We offer no change to that rule.
 
+## What would make the choice you prefer the best one? Fixed before the 32-nurse ward was run
+
+This is the third question in [M6](../../../PLAN.md). Somebody wants a particular nurse on a shift, and the cheapest repair uses somebody else. **How far would prices have to move before their choice is the best one?**
+
+There are two answers. At the first step their choice *ties*, so some cheapest repair makes it. At the second it's *needed*, so every cheapest repair does.
+
+[`preferred.mjs`](preferred.mjs) draws up to four nurses per incident. Each could take a shift the absence leaves short, but costs more than the best plan. It moves one kind of price at a time, in twelfths of the study's prices:
+
+| Price that moves | Range |
+| --- | --- |
+| That nurse, that day | Down to free |
+| That nurse, every day | Down to free |
+| Everyone's days off | Down by 2 or up by 3 |
+| Everyone's weekends | Down by 1 or up by 3 |
+
+[`prefer.mjs`](prefer.mjs) solves a few steps and settles the rest. Each plan's price moves in a straight line, so the cheapest price can't dip below the line between two solved steps. `checkPrefer` confirms every step from that, without a solver.
+
+**What it has to beat.**
+
+- *Subtract.* For one price on one day, compare the plan with the nurse to the plan that leaves their day alone. The gap is the answer. This uses questions we already had.
+- *Cross two plans.* Take today's plan with the nurse and today's plan without, and find where their prices meet.
+- *Solve every step.* Ask both questions at each step on the same live model. Always right, but slower.
+
+**It passes** if the general model never disagrees, at least 95% of answers check out without a solver, crossing two plans is wrong on at least 1 in 10 of the questions about one nurse's prices, and the search is at least 2× faster at p95 than solving every step. If crossing is good enough, we drop the search and write down the recipe.
+
+**Predicted for 32 nurses,** after building on the 19-nurse ward, where the two wrong rates were 29 of 124 and 0 of 124:
+
+- Crossing two plans is wrong on 1 in 10 to 1 in 4 of the questions about one nurse's prices.
+- Subtracting is right on every question about one day.
+- Moving everyone's days off or weekends makes the choice best in under 5% of questions. It was 7 of 496.
+- Search and check together take under 500 ms at p95.
+
+We had already run other questions on this ward. None of them moved a price.
+
+```sh
+node sdk/bench/roster/preferred.mjs 32 --out /tmp/preferred-32.json
+node sdk/bench/roster/preferred.mjs 32 --time
+```
+
 ## What it can't show
 
 - The absences are published test cases on two wards from one hospital. The prices of changing a day are the study's, not a manager's.
