@@ -1,6 +1,6 @@
 // Synthetic wards, their answers and the grader. Nothing here is real data.
-//   node cases.mjs make FILE       write the case an agent sees
-//   node cases.mjs grade SCRIPT    run SCRIPT on that case and the held-out ones
+//   node cases.mjs make FILE [SEED]       write the case an agent sees
+//   node cases.mjs grade SCRIPT [SEED]    run SCRIPT on that case and the held-out ones
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { checkPlan, checkProof } from "../roster/check.mjs";
 import { Desk } from "../roster/desk.mjs";
 
-export const HELD_OUT = 10, LIMIT_MS = 20_000;
+export const HELD_OUT = 10, LIMIT_MS = 20_000, SEED = 20270101;
 const SHIFTS = ["Early", "Late", "Night"], NOT_AFTER = { Early: [], Late: ["Early"], Night: ["Early", "Late"] };
 const FIRST = "Ada Ben Cleo Dev Eli Fay Gus Hana Ivo Jun".split(" "), LAST = ["Reed", "Shaw", "Vale"];
 
@@ -95,8 +95,8 @@ function solve(w) {
 }
 
 /** The shown case asks for something impossible. Held-out cases vary in size. */
-export function wards() {
-  const pick = random(20270101), out = [];
+export function wards(seed = SEED) {
+  const pick = random(seed), out = [];
   while (out.length <= HELD_OUT) {
     const shown = !out.length, ward = draw(pick, shown ? 12 : [10, 14, 18, 24, 30][out.length % 5], shown || out.length % 2 ? 28 : 21, out.length % 3 === 1), key = solve(ward);
     if (key[0].cost === null || (shown && (key.at(-1).cost !== null || key.slice(1, -1).every((k) => k.cost === key[0].cost)))) continue;
@@ -128,10 +128,10 @@ function judge({ ward, key }, out) {
   return { ok: !wrong.repair && !wrong.people && !wrong.request, wrong, notes: [...notes].slice(0, 6) };
 }
 
-export function grade(script) {
+export function grade(script, seed = SEED) {
   const folder = mkdtempSync(join(tmpdir(), "ward-")), file = join(folder, "case.json");
   try {
-    const rows = wards().map((w) => {
+    const rows = wards(seed).map((w) => {
       writeFileSync(file, JSON.stringify(w.ward));
       const t = performance.now(), p = spawnSync("node", [resolve(script), file], { cwd: dirname(resolve(script)), encoding: "utf8", timeout: LIMIT_MS, maxBuffer: 1 << 28 });
       const ms = Math.round(performance.now() - t);
@@ -146,8 +146,8 @@ export function grade(script) {
 }
 
 if (import.meta.filename === process.argv[1]) {
-  const [, , command, path] = process.argv;
-  if (command === "make") writeFileSync(path, JSON.stringify(wards()[0].ward, null, 1) + "\n");
-  else if (command === "grade") console.log(JSON.stringify(grade(path)));
-  else throw new Error("Usage: node cases.mjs make FILE | grade SCRIPT");
+  const [, , command, path, seed = SEED] = process.argv;
+  if (command === "make") writeFileSync(path, JSON.stringify(wards(Number(seed))[0].ward, null, 1) + "\n");
+  else if (command === "grade") console.log(JSON.stringify(grade(path, Number(seed))));
+  else throw new Error("Usage: node cases.mjs make FILE [SEED] | grade SCRIPT [SEED]");
 }

@@ -41,6 +41,18 @@ Revision `c79ea9f`, Claude Sonnet 5.6. [Raw rows](results/2027-01-01-first.json)
 - **Both sessions that used the layer completed.** So did two of the four that didn't. Their scripts were about a third as long, 57 and 64 lines against 179 to 239.
 - **Agents found three faults in our layer.** A shift nobody could work was dropped without a word, and the repair was called optimal. A question about a past shift was always called impossible. Following those up showed that the checker accepted an empty proof that a roster can't be repaired. All are fixed and tested. The checker had refused the bad plan, and no earlier result was affected.
 
+## Repeat, fixed before it ran
+
+Six sessions a side, wards from seed 20270102, the same request and limits. The layer has the fixes above and a [README](../roster/API.md) that covers them. Batches of six sessions, three from each group, so both meet the same load.
+
+**The layer earns its place** if at least two more of its six sessions complete, or if at least as many complete and its median time or median cost is at most half. Count sessions by group, whatever they chose to use. This is the last repeat of this design.
+
+**Predicted.** Five or six complete with the layer and four with HiGHS alone. The layer group is faster, but not twice as fast.
+
+```sh
+node sdk/bench/ward-use/run.mjs /tmp/ward-use-2 --sessions 6 --seed 20270102
+```
+
 ## What it can't show
 
 - Three sessions per group can't measure a small difference.
