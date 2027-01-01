@@ -162,3 +162,26 @@ written.
 
 **Next.** Pick one of those and test it. The strongest candidate is a host that
 refuses an illegal or outdated plan whoever made it, using only the checker.
+
+## 2027-01-01 · M6 · Who is worth asking again
+
+`3fb9ea7` froze a [test of what would have to change](../sdk/bench/roster/README.md#what-would-have-to-change-fixed-before-the-32-nurse-ward-was-run)
+on the published hospital rosters. People in the plan decline one at a time
+until no repair is left. Then we look for the best single change of each kind.
+
+It passed on the held-out ward. All 803 published prices across both wards
+match, a general integer model agrees on all 268 claims, and the checker
+confirms them without a solver.
+
+We expected full repair to beat direct replacement on at least a quarter of the
+larger ward's incidents. It did once in 36. With 32 nurses somebody free can
+nearly always take the shift. On the 19-nurse ward it was 20 of 32.
+
+The best answer came from a question we hadn't planned. Once everyone has said
+no, overtime doesn't help, and leaving the shift short is no surprise. What a
+dispatcher can use is the name of the one person worth asking again. Going back
+to the first person asked failed in about half the stuck incidents.
+
+These refusals are simulated, and nobody who runs a roster has seen this.
+
+**Next.** A host that accepts or refuses a repair with the checker alone.

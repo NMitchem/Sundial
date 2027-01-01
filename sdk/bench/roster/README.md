@@ -100,6 +100,30 @@ For each published incident, [`changes.mjs`](changes.mjs) asks three things.
 node sdk/bench/roster/changes.mjs 32 --out /tmp/changes-32.json
 ```
 
+### Result, January 1, 2027
+
+Revision `3fb9ea7`. Raw rows for [19 nurses](results/2027-01-01-changes19.json) and [32 nurses](results/2027-01-01-changes32.json). **It passes, and the first prediction was badly wrong.** On the larger ward a full repair beat direct replacement once in 36 incidents, not a quarter to a half of the time.
+
+| | 19 nurses, built on | 32 nurses, held out |
+| --- | ---: | ---: |
+| Published refusals and swaps that match | 311 of 311 | 492 of 492 |
+| Incidents where direct replacement can't work | 7 of 32 | 1 of 36 |
+| Incidents where it works but costs more | 13 of 32 | 0 of 36 |
+| Refusals priced, all with a proof | 489 | 1,212 |
+| Refusals that left the price unchanged | 302 | 1,028 |
+| Median refusals before no repair was left | 12.5 | 28 |
+| Incidents where asking one person again restores a repair | 31 of 31 | 36 of 36 |
+| Going back to the first person asked: as cheap, dearer, no repair | 8, 5, 18 | 16, 4, 16 |
+| Going back to the last person asked: as cheap, dearer, no repair | 4, 27, 0 | 12, 24, 0 |
+| Incidents where one extra shift or day in a row helps | 0 | 0 |
+| Incidents where leaving one shift short helps | 31 of 31 | 36 of 36 |
+
+- **The general model agreed on all 268 claims,** and all 268 checked out without a solver.
+- **On a large ward, just ask someone who's free.** With 32 nurses there was nearly always a legal one at the lowest price. Our direct replacement picks the best legal person, so a dispatcher working by hand may do worse.
+- **Who to go back to is the useful answer.** Returning to the first person asked failed outright in 34 of 67 stuck incidents. Returning to the last always works, because theirs was the refusal that broke it, but it cost more than the best choice in 51.
+- **The refusals are simulated.** Nobody declined anything. An earlier version always had the earliest person decline, and there going back to the first person was as good in 30 of 31. The order matters that much.
+- **Some requests can't be unlocked.** On both wards, all 436 single nurses who couldn't take a lost shift were blocked by rest after a shift already worked. We offer no change to that rule.
+
 ## What it can't show
 
 - The absences are published test cases on two wards from one hospital. The prices of changing a day are the study's, not a manager's.
