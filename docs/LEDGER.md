@@ -79,3 +79,28 @@ reviewer's rerun gave 2.23× and 2.95×, so treat the 3× target as unmet.
 
 **Next.** Ask someone who runs a roster what delay they would accept. Then
 encode the multi-day rules for one Lisbon case and compare every answer.
+
+## 2027-01-01 · M3 · A fresh agent doesn't need us for the easy version
+
+Five fresh Claude Sonnet sessions got the packed SDK, the public docs and a
+plain request. Five more got HiGHS and permission to write their own code.
+`c830d25` froze the cases, prompts, grader and pass rule. `a9dd93a` fixed two
+runner faults found before any session had run.
+
+The [test did not pass](../sdk/bench/first-use/README.md). Two of five sessions
+named the right engine within 30 seconds and finished correctly. The other
+three built correct planners without naming it. All ten scripts answered every
+held-out case. The sessions without Sundial had a lower median time, 54 seconds
+against 72, and cost $0.42 in total against $0.70. Four of them wrote their own
+algorithm.
+
+The sessions are one vendor's model and the cases are ours, so this says nothing
+about demand. It does rule out a claim we might have made, that an agent needs
+this package to get a small plan right.
+
+The package README also linked to seven files that the tarball doesn't contain.
+They now point to the repository.
+
+**Next.** Stop improving the small single-wave case. Take the question to rules
+that span days, where a short handwritten algorithm no longer works, and give
+both sides the same Lisbon roster.

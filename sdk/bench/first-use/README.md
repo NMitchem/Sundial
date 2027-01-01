@@ -24,6 +24,25 @@ Each request has three parts: a first plan, a changed plan and a question whose 
 
 **Comparison.** The same five requests also go to sessions that get [HiGHS](https://github.com/ERGO-Code/highs-js) instead, and may write their own algorithm. Compare correctness on held-out cases, time and cost. If they do as well, say so.
 
+## Result, January 1, 2027
+
+**Not passed. Two of five sessions met the rule, and it needs four.** Revision `a9dd93a`, Claude Sonnet 5.6, one session per task and arm. The [raw rows](results/2027-01-01.json) are in the repository.
+
+| Task | Sundial: engine named | Session | Cost | Without Sundial: session | Cost | How it was solved |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `clinic` | 19.8 s | 106 s | $0.16 | 75 s | $0.11 | HiGHS |
+| `tutors` | never | 72 s | $0.15 | 54 s | $0.08 | Own matching |
+| `render` | never | 74 s | $0.15 | 49 s | $0.08 | Own dynamic program |
+| `studio` | 17.7 s | 68 s | $0.10 | 50 s | $0.07 | Own search |
+| `cases` | never | 64 s | $0.14 | 90 s | $0.08 | Own min-cost flow |
+
+- **Every script was right.** All ten got the shown case and all 20 held-out cases. Nobody dropped a rule, including cleaning time, minimums and workers who hold several cases.
+- **The misses are about naming, not building.** Three sessions skipped the `MODEL:` line. The engine first appears in their code at 29.0, 30.2 and 30.6 seconds. Counting those would give three of five, which still fails.
+- **Sundial didn't help on these tasks.** The sessions without it had a lower median time (54 s against 72 s) and a lower total cost ($0.42 against $0.70). Four of the five ignored HiGHS and wrote a short exact algorithm, then checked it by brute force.
+- **Sundial scripts were shorter** in four of five tasks. The sessions spent the difference reading docs.
+
+One session per cell can't settle the size of the gap. It does show that a capable agent can write a correct one-shot planner for a small, single-structure problem without this package. Speed on repeated edits, large inputs and portable proofs weren't tested here.
+
 ## What it can't show
 
 - The sessions are one vendor's model, run by the people who built Sundial. That isn't outside adoption.

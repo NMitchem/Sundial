@@ -1,0 +1,238 @@
+[
+ {
+  "arm": "sundial",
+  "model": "sonnet",
+  "revision": "a9dd93a",
+  "date": "2027-01-01T11:32:41.704Z",
+  "rows": [
+   {
+    "task": "clinic",
+    "sessionMs": 106244,
+    "exit": 0,
+    "modelNamed": "assignment",
+    "modelMs": 19840,
+    "usesPackage": true,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 5,
+    "leftFolder": false,
+    "outputTokens": 3897,
+    "costUsd": 0.15592840000000002,
+    "scriptLines": 25,
+    "modelInTime": true,
+    "pass": true
+   },
+   {
+    "task": "tutors",
+    "sessionMs": 71643,
+    "exit": 0,
+    "modelNamed": null,
+    "modelMs": null,
+    "usesPackage": true,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 3,
+    "leftFolder": false,
+    "outputTokens": 3344,
+    "costUsd": 0.1495327,
+    "scriptLines": 32,
+    "modelInTime": false,
+    "pass": false
+   },
+   {
+    "task": "render",
+    "sessionMs": 73749,
+    "exit": 0,
+    "modelNamed": null,
+    "modelMs": null,
+    "usesPackage": true,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 4,
+    "leftFolder": false,
+    "outputTokens": 3321,
+    "costUsd": 0.14769590000000002,
+    "scriptLines": 68,
+    "modelInTime": false,
+    "pass": false
+   },
+   {
+    "task": "studio",
+    "sessionMs": 67505,
+    "exit": 0,
+    "modelNamed": "schedule",
+    "modelMs": 17697,
+    "usesPackage": true,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 4,
+    "leftFolder": false,
+    "outputTokens": 2634,
+    "costUsd": 0.1033867,
+    "scriptLines": 26,
+    "modelInTime": true,
+    "pass": true
+   },
+   {
+    "task": "cases",
+    "sessionMs": 63455,
+    "exit": 0,
+    "modelNamed": null,
+    "modelMs": null,
+    "usesPackage": true,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 4,
+    "leftFolder": false,
+    "outputTokens": 3339,
+    "costUsd": 0.1399666,
+    "scriptLines": 52,
+    "modelInTime": false,
+    "pass": false
+   }
+  ]
+ },
+ {
+  "arm": "highs",
+  "model": "sonnet",
+  "revision": "a9dd93a",
+  "date": "2027-01-01T11:34:24.340Z",
+  "rows": [
+   {
+    "task": "clinic",
+    "sessionMs": 74956,
+    "exit": 0,
+    "modelNamed": null,
+    "modelMs": null,
+    "usesPackage": true,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 2,
+    "leftFolder": false,
+    "outputTokens": 4591,
+    "costUsd": 0.1107392,
+    "scriptLines": 83
+   },
+   {
+    "task": "tutors",
+    "sessionMs": 54395,
+    "exit": 0,
+    "modelNamed": "min-cost bipartite assignment (Hungarian algorithm, written directly), re-solved once for each forced pair. It's exact, so `highs` isn't needed. I'll check it against brute force.",
+    "modelMs": 16761,
+    "usesPackage": false,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 2,
+    "leftFolder": false,
+    "outputTokens": 3669,
+    "costUsd": 0.0777339,
+    "scriptLines": 67
+   },
+   {
+    "task": "render",
+    "sessionMs": 48604,
+    "exit": 0,
+    "modelNamed": null,
+    "modelMs": null,
+    "usesPackage": false,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 2,
+    "leftFolder": false,
+    "outputTokens": 2723,
+    "costUsd": 0.08057310000000001,
+    "scriptLines": 44
+   },
+   {
+    "task": "studio",
+    "sessionMs": 50366,
+    "exit": 0,
+    "modelNamed": null,
+    "modelMs": null,
+    "usesPackage": false,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 2,
+    "leftFolder": false,
+    "outputTokens": 3152,
+    "costUsd": 0.07353280000000001,
+    "scriptLines": 40
+   },
+   {
+    "task": "cases",
+    "sessionMs": 90174,
+    "exit": 0,
+    "modelNamed": null,
+    "modelMs": null,
+    "usesPackage": false,
+    "shownCorrectInTime": true,
+    "shown": {
+     "before": true,
+     "after": true,
+     "request": true
+    },
+    "heldOutCorrect": 20,
+    "misses": [],
+    "toolCalls": 3,
+    "leftFolder": false,
+    "outputTokens": 3638,
+    "costUsd": 0.0780893,
+    "scriptLines": 77
+   }
+  ]
+ }
+]

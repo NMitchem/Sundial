@@ -10,6 +10,8 @@ These are the choices behind the [plan](PLAN.md) as of 2026-12-30. Keep rejected
 
 **Reopen** if outside integrations mostly submit unrelated models, or a simple fresh solve makes the same interactions equally straightforward.
 
+**Evidence against, 2027-01-01.** In the [first-use test](sdk/bench/first-use/README.md) agents without Sundial wrote correct one-shot planners for all five tasks, faster and for less. That meets the second condition for small problems with one structure. It leaves repeated edits, multi-day rules and proofs untested. The owner has not yet decided whether to reopen.
+
 ## 2. Lead with a costly consequence
 
 **Adopted.** Use bounded cover as the first hard comparison. Replacing Jo at the door costs 20 there and 5 at the desk. Direct filtering misses the replacement entirely. In the [Balanced fixture](docs/coverage.md), allowing one other move changed the number of repairable absences from 22 to 61 out of 66. In Tight it reached just 9. Useful comparisons include the cases we cannot fix.
