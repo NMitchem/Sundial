@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const URL_ = "https://media.githubusercontent.com/media/toniwickert/thesis/master/download/2017/reroster/instances.zip";
 const SHA = "193baed1f0898698135cd9e0df9a48e8fe2c41de0f5acd81edf95e2d0475e22c";
-const ROOT = "instances/lisbon_instances/32_nurses";
+const WARDS = [32, 19];
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const out = fileURLToPath(new URL("data/", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "roster-"));
@@ -25,7 +25,15 @@ try {
   }
   const sha = createHash("sha256").update(readFileSync(zip)).digest("hex");
   if (sha !== SHA) throw new Error(`Unexpected archive ${sha}`);
-  execFileSync("unzip", ["-q", "-o", zip, `${ROOT}/*`, "-d", temp]);
+  execFileSync("unzip", ["-q", "-o", zip, "instances/lisbon_instances/*", "-d", temp]);
+  mkdirSync(out, { recursive: true });
+  for (const ward of WARDS) convert(ward);
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}
+
+function convert(ward) {
+  const ROOT = `instances/lisbon_instances/${ward}_nurses`;
   const lines = (path) => readFileSync(join(temp, ROOT, path), "utf8").split("\n").map((l) => l.trim().split(/\s+/)).filter((l) => l[0]);
   const pair = (s) => s.match(/\((\d+),(\d+)\)/).slice(1).map(Number);
 
@@ -50,7 +58,6 @@ try {
   });
 
   const folders = execFileSync("ls", [join(temp, ROOT, "instances")], { encoding: "utf8" }).trim().split("\n");
-  mkdirSync(out, { recursive: true });
   const cases = folders.map((id) => {
     const roster = names.map(() => Array(28).fill(null)), absent = [];
     for (let w = 0; w < 4; w++) {
@@ -73,11 +80,9 @@ try {
   });
   // The only text allowed out is a case ID or a shift name.
   const json = JSON.stringify(cases, (key, value) => {
-    if (typeof value === "string" && !(key === "id" ? /^[IV]+\d_32$/.test(value) : shifts.includes(value))) throw new Error(`Unexpected text under ${key}`);
+    if (typeof value === "string" && !(key === "id" ? /^[IV]+\d_(19|32)$/.test(value) : shifts.includes(value))) throw new Error(`Unexpected text under ${key}`);
     return value;
   });
-  writeFileSync(join(out, "lisbon32.json"), json + "\n");
+  writeFileSync(join(out, `lisbon${ward}.json`), json + "\n");
   console.log(`${cases.length} cases, ${names.length} numbered nurses`);
-} finally {
-  rmSync(temp, { recursive: true, force: true });
 }

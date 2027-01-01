@@ -1,15 +1,16 @@
 // Price every nurse on every Lisbon case, with a plan and a check behind each
 // price. Run fetch.mjs first. See README.md for what is timed.
-//   node run.mjs [--json FILE]
+//   node run.mjs [--ward 32|19] [--json FILE]
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { checkPlan, checkProof } from "./check.mjs";
 import { Desk } from "./desk.mjs";
 
-const file = new URL("data/lisbon32.json", import.meta.url);
+const flag = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
+const ward = flag("--ward", "32"), file = new URL(`data/lisbon${ward}.json`, import.meta.url);
 if (!existsSync(file)) throw new Error("Run node fetch.mjs first");
-const cases = JSON.parse(readFileSync(file)), published = JSON.parse(readFileSync(new URL("published.json", import.meta.url))).cases;
+const cases = JSON.parse(readFileSync(file)), published = JSON.parse(readFileSync(new URL("published.json", import.meta.url))).cases[ward];
 const RUNS = 5;
 const rank = (xs, p) => [...xs].sort((a, b) => a - b)[Math.ceil(p * xs.length) - 1];
 const clock = (fn) => { const t = performance.now(), value = fn(); return [performance.now() - t, value]; };
@@ -26,7 +27,7 @@ function judge(c, q, a) {
   return "impossible, proved";
 }
 
-const rows = [], outcomes = { involve: {}, take: {} }, mismatches = [], questionMs = [];
+const methods = {}, rows = [], outcomes = { involve: {}, take: {} }, mismatches = [], questionMs = [];
 for (let run = 0; run <= RUNS; run++)
   for (const c of cases) {
     const start = Math.min(...c.absent.map(([, d]) => d)), away = new Set(c.absent.map(String));
@@ -37,24 +38,28 @@ for (let run = 0; run <= RUNS; run++)
     const [firstMs, [desk, best]] = clock(() => { const k = new Desk(c); return [k, k.repair()]; });
     const ask = (qs) => qs.map((q) => { const [ms, a] = clock(() => desk.answer(q)); if (run && q.involve !== undefined) questionMs.push(ms); return a; });
     const [menuMs, menu] = clock(() => ask(involve));
-    const [takeMs, taken] = clock(() => ask(take));
+    // Lost shifts are asked once. Repeating all of them takes minutes.
+    const [takeMs, taken] = run === 1 ? clock(() => ask(take)) : [null, []];
     const [checkMs, kinds] = clock(() => involve.map((q, i) => judge(c, q, menu[i])));
-    const takenKinds = take.map((q, i) => judge(c, q, taken[i]));
+    const takenKinds = taken.map((a, i) => judge(c, take[i], a));
     assert.equal(judge(c, {}, best), "plan and proof");
     desk.dispose();
     // The same questions without reuse: a new model for each nurse.
     const [rebuildMs, again] = run === 1 ? clock(() => involve.map((q) => { const k = new Desk(c), a = k.answer(q); k.dispose(); return a; })) : [null, null];
+    // The same model, but fractions go straight to the integer program.
+    const [searchMs, searched] = run === 1 ? clock(() => { const k = new Desk(c, { pin: false }), a = (k.repair(), involve.map((q) => k.answer(q))); k.dispose(); return a; }) : [null, null];
     if (!run) continue; // warm-up
     if (run === 1) {
       kinds.forEach((k) => (outcomes.involve[k] = (outcomes.involve[k] ?? 0) + 1));
       takenKinds.forEach((k) => (outcomes.take[k] = (outcomes.take[k] ?? 0) + 1));
-      again.forEach((a, i) => assert.deepEqual([a.status, a.cost], [menu[i].status, menu[i].cost]));
+      for (const other of [again, searched]) other.forEach((a, i) => assert.deepEqual([a.status, a.cost], [menu[i].status, menu[i].cost]));
+      for (const a of menu) methods[a.how] = (methods[a.how] ?? 0) + 1;
       const more = menu.filter((a) => a.status === "impossible" || a.cost > best.cost).length, [cost, count, dearer] = published[c.id];
       if (best.cost !== cost || nurses.length !== count || more !== dearer) mismatches.push({ id: c.id, ours: [best.cost, nurses.length, more], published: [cost, count, dearer] });
       const proofs = menu.filter((a) => a.proof).map((a) => a.proof.rules.length);
-      rows.push({ id: c.id, ...desk.size, nurses: nurses.length, lost: lost.length, proofLines: rank(proofs, 0.5), rebuildMs, runs: [] });
+      rows.push({ id: c.id, ...desk.size, nurses: nurses.length, lost: lost.length, proofLines: rank(proofs, 0.5), rebuildMs, searchMs, runs: [] });
     }
-    rows.find((r) => r.id === c.id).runs.push({ firstMs, menuMs, checkMs, totalMs: firstMs + menuMs + checkMs, takeMs: lost.length ? takeMs / lost.length : null });
+    rows.find((r) => r.id === c.id).runs.push({ firstMs, menuMs, checkMs, totalMs: firstMs + menuMs + checkMs, takeMs: run === 1 && lost.length ? takeMs / lost.length : null });
   }
 
 const column = (k) => rows.map((r) => rank(r.runs.map((x) => x[k]).filter((x) => x !== null), 0.5)).filter((x) => x !== undefined);
@@ -66,11 +71,12 @@ line("Then price every nurse, with plans and proofs", column("menuMs"));
 line("Check all of those plans and proofs", column("checkMs"));
 line("Total", column("totalMs"));
 line("One nurse, one question", questionMs);
+line("Repair and price without pinning (one run)", rows.map((r) => r.searchMs));
 line("Price every nurse from scratch (one run)", rows.map((r) => r.rebuildMs));
-line("Price every nurse for one lost shift", column("takeMs"));
+line("Price every nurse for one lost shift (one run)", column("takeMs"));
 line("Published: bounds for every nurse, no plans", Object.values(published).map((p) => p[4]));
+console.log("How each nurse was priced:", methods);
 console.log("Who could change a day:", outcomes.involve);
 console.log("Who could take a lost shift:", outcomes.take);
 console.log("Differences from the published costs and counts:", mismatches.length ? mismatches : "none");
-const at = process.argv.indexOf("--json");
-if (at > 0) writeFileSync(process.argv[at + 1], JSON.stringify({ node: process.version, cpu: cpus()[0].model, outcomes, mismatches, rows }, null, 1) + "\n");
+if (flag("--json")) writeFileSync(flag("--json"), JSON.stringify({ ward, methods, node: process.version, cpu: cpus()[0].model, outcomes, mismatches, rows }, null, 1) + "\n");

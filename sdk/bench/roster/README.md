@@ -46,3 +46,13 @@ Revision `a9b44b8`, Apple M4 Pro, Node 24.13.1, HiGHS 1.16.1 Wasm. All three pre
 - **Fractions cause the slow tail.** 121 answers needed the integer search, and it took about 80% of the time. In 110 of them the linear bound already equalled the best price.
 
 This needed no specialized method. It is a few hundred lines over a general solver.
+
+## Second version, fixed before the 19-nurse ward was run
+
+When the linear answer has fractions, pin the likeliest shift and solve again, as long as the cost stays at the bound. Only then use the integer search. This was tuned on the 32-nurse ward, so the 19-nurse ward is the test. Its 32 cases had been converted but never solved.
+
+**Predicted for 19 nurses.** All 32 cases match the published table. At least 95% of answers come with a proof. Repairing and pricing every nurse is at least 2× faster at p95 than without pinning, in the same run. The total stays under 300 ms at p95.
+
+```sh
+node bench/roster/run.mjs --ward 19
+```

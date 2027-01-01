@@ -9,11 +9,15 @@ const highs = await loadHighs();
 const { modelStatus, variableType } = highs.constants;
 const FREE = highs.infinity, UNITS = [1, 2, 3, 4, 5, 6, 8, 12, 24, 60, 840, 2 ** 20];
 
-export class Desk {
-  #c; #start; #cell = new Map(); #cells = []; #cost = []; #rows = []; #base = 0; #askRow; #lp; #ip; #home; #best;
+const whole = (x) => x.every((v) => Math.abs(v - Math.round(v)) < 1e-6);
 
-  constructor(c) {
+export class Desk {
+  #c; #start; #cell = new Map(); #cells = []; #cost = []; #rows = []; #base = 0; #askRow; #lp; #ip; #home; #best; #pins;
+
+  /** `pin: false` sends every fractional answer straight to the integer program. */
+  constructor(c, { pin = true } = {}) {
     this.#c = c;
+    this.#pins = pin;
     this.#start = Math.min(...c.absent.map(([, d]) => d));
     const away = new Set(c.absent.map(String)), { nurses, shifts, days, roster } = c, start = this.#start;
     for (let n = 0; n < nurses.length; n++)
@@ -133,8 +137,9 @@ export class Desk {
     if (!s) return this.#impossible(q);
     const bound = Math.ceil(lp.getObjectiveValue() + this.#base - 1e-6) || 0, proof = this.#proof(s.rowDual);
     if (!this.#home) this.#home = lp.getBasis();
+    const found = whole(s.colValue) ? s.colValue : this.#pins ? this.#pin(s.colValue, bound) : null;
     this.#pose(lp, q, false);
-    if (s.colValue.every((v) => Math.abs(v - Math.round(v)) < 1e-6)) return { status: "optimal", how: "linear", cost: bound, roster: this.#roster(s.colValue), proof };
+    if (found) return { status: "optimal", how: found === s.colValue ? "linear" : "pinned", cost: bound, roster: this.#roster(found), proof };
     this.#ip ??= this.#model(true);
     this.#pose(this.#ip, q, true);
     const w = this.#run(this.#ip), cost = w && Math.round(this.#ip.getObjectiveValue() + this.#base);
@@ -142,6 +147,30 @@ export class Desk {
     if (!w) return { status: "impossible", how: "search" };
     // The linear bound still proves the cost when no whole number fits between them.
     return { status: "optimal", how: bound === cost ? "search, proved" : "search", cost, roster: this.#roster(w.colValue), proof };
+  }
+
+  // Fractions often mean several plans tie. Pin the likeliest shift and solve
+  // again until one is left. If a pin costs more, rule that shift out instead.
+  #pin(x, bound) {
+    const lp = this.#lp, pinned = [];
+    const tied = () => {
+      const s = this.#run(lp);
+      return s && lp.getObjectiveValue() + this.#base <= bound + 1e-6 ? s.colValue : null;
+    };
+    let found = null;
+    while (pinned.length < 30) {
+      let pick = -1;
+      x.forEach((v, j) => v < 1 - 1e-6 && v > 1e-6 && (pick < 0 || v > x[pick] + 1e-9) && (pick = j));
+      if (pick < 0) { found = x; break; }
+      lp.changeColBounds(pick, 1, 1);
+      pinned.push(pick);
+      let next = tied();
+      if (!next) lp.changeColBounds(pick, 0, 0), (next = tied());
+      if (!next) break;
+      x = next;
+    }
+    for (const j of pinned) lp.changeColBounds(j, 0, 1);
+    return found;
   }
 
   // How close can the rules get to granting the request? Falling short is the proof.
