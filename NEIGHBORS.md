@@ -113,6 +113,11 @@ and limits on consecutive days and total assignments. Sundial's assignment
 model covers one wave and cannot express the rules that span days, so its
 timings cannot be set beside these.
 
+On January 1, 2027 our [own encoding](sdk/bench/roster/README.md) of those
+rules reproduced the published cost of all 68 Lisbon cases and the number of
+nurses who cost more. It also returns a checked plan for each nurse. We have
+not run the authors' code or the larger INRC-II rosters.
+
 Use their method as a baseline wherever the same commitments, allowed moves,
 objective and evidence can be represented. Count model setup, proof size,
 checking, every follow-up and unanswered requests. A claim about the
@@ -162,6 +167,10 @@ plan excluding her. A tie proves she can be chosen. A strict win or proven
 infeasibility without her makes her necessary, provided her plan is feasible.
 Check every smaller edit before claiming the minimum. A solver's tie-breaking
 rule alone cannot establish necessity.
+
+We ran this on [published hospital rosters](sdk/bench/roster/README.md#result-january-1-2027-1).
+For one person's price on one day, the gap between two plans is the answer. When
+several prices move together, it often isn't.
 
 ### What should the verifier check?
 

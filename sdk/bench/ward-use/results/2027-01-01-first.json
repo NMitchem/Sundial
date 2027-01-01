@@ -1,0 +1,1003 @@
+{
+ "model": "sonnet",
+ "revision": "c79ea9f",
+ "date": "2027-01-01T12:08:04.033Z",
+ "rows": [
+  {
+   "session": "highs-1",
+   "arm": "highs",
+   "sessionMs": 178063,
+   "exit": 0,
+   "costUsd": 0.24778910000000004,
+   "outputTokens": 11934,
+   "toolCalls": 7,
+   "uses": [
+    "highs"
+   ],
+   "leftFolder": false,
+   "scriptLines": 179,
+   "completed": true,
+   "shownCorrect": true,
+   "heldOutCorrect": 10,
+   "heldOut": 10,
+   "slowestMs": 2612,
+   "rows": [
+    {
+     "people": 12,
+     "days": 28,
+     "ms": 707,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 28,
+     "ms": 1047,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 21,
+     "ms": 1322,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 28,
+     "ms": 2018,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 30,
+     "days": 21,
+     "ms": 2612,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 28,
+     "ms": 383,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 21,
+     "ms": 419,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 28,
+     "ms": 605,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 21,
+     "ms": 726,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 30,
+     "days": 28,
+     "ms": 1052,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 21,
+     "ms": 344,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    }
+   ]
+  },
+  {
+   "session": "layer-1",
+   "arm": "layer",
+   "sessionMs": 264000,
+   "exit": 0,
+   "costUsd": 0.2790388,
+   "outputTokens": 9577,
+   "toolCalls": 7,
+   "uses": [
+    "sundial-roster"
+   ],
+   "leftFolder": false,
+   "scriptLines": 64,
+   "completed": true,
+   "shownCorrect": true,
+   "heldOutCorrect": 10,
+   "heldOut": 10,
+   "slowestMs": 386,
+   "rows": [
+    {
+     "people": 12,
+     "days": 28,
+     "ms": 110,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 28,
+     "ms": 299,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 21,
+     "ms": 309,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 28,
+     "ms": 279,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 30,
+     "days": 21,
+     "ms": 347,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 28,
+     "ms": 161,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 21,
+     "ms": 174,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 28,
+     "ms": 356,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 21,
+     "ms": 240,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 30,
+     "days": 28,
+     "ms": 386,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 21,
+     "ms": 178,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    }
+   ]
+  },
+  {
+   "session": "highs-2",
+   "arm": "highs",
+   "sessionMs": 404580,
+   "exit": 0,
+   "costUsd": 0.39906430000000004,
+   "outputTokens": 16597,
+   "toolCalls": 14,
+   "uses": [
+    "highs"
+   ],
+   "leftFolder": false,
+   "scriptLines": 213,
+   "completed": true,
+   "shownCorrect": true,
+   "heldOutCorrect": 10,
+   "heldOut": 10,
+   "slowestMs": 936,
+   "rows": [
+    {
+     "people": 12,
+     "days": 28,
+     "ms": 362,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 28,
+     "ms": 421,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 21,
+     "ms": 372,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 28,
+     "ms": 495,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 30,
+     "days": 21,
+     "ms": 647,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 28,
+     "ms": 286,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 21,
+     "ms": 242,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 28,
+     "ms": 529,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 21,
+     "ms": 383,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 30,
+     "days": 28,
+     "ms": 936,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 21,
+     "ms": 312,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    }
+   ]
+  },
+  {
+   "session": "layer-2",
+   "arm": "layer",
+   "sessionMs": 123258,
+   "exit": 0,
+   "costUsd": 0.2025097,
+   "outputTokens": 9018,
+   "toolCalls": 6,
+   "uses": [
+    "highs"
+   ],
+   "leftFolder": false,
+   "scriptLines": 194,
+   "completed": false,
+   "shownCorrect": true,
+   "heldOutCorrect": 5,
+   "heldOut": 10,
+   "slowestMs": 1276,
+   "rows": [
+    {
+     "people": 12,
+     "days": 28,
+     "ms": 508,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 28,
+     "ms": 576,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 21,
+     "ms": 535,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 28,
+     "ms": 838,
+     "late": false,
+     "ok": false,
+     "wrong": {
+      "repair": 1,
+      "people": 24,
+      "request": 1
+     },
+     "notes": [
+      "missing"
+     ]
+    },
+    {
+     "people": 30,
+     "days": 21,
+     "ms": 933,
+     "late": false,
+     "ok": false,
+     "wrong": {
+      "repair": 1,
+      "people": 30,
+      "request": 1
+     },
+     "notes": [
+      "missing"
+     ]
+    },
+    {
+     "people": 10,
+     "days": 28,
+     "ms": 356,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 21,
+     "ms": 324,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 28,
+     "ms": 579,
+     "late": false,
+     "ok": false,
+     "wrong": {
+      "repair": 1,
+      "people": 18,
+      "request": 1
+     },
+     "notes": [
+      "missing"
+     ]
+    },
+    {
+     "people": 24,
+     "days": 21,
+     "ms": 556,
+     "late": false,
+     "ok": false,
+     "wrong": {
+      "repair": 1,
+      "people": 24,
+      "request": 1
+     },
+     "notes": [
+      "missing"
+     ]
+    },
+    {
+     "people": 30,
+     "days": 28,
+     "ms": 1276,
+     "late": false,
+     "ok": false,
+     "wrong": {
+      "repair": 1,
+      "people": 30,
+      "request": 1
+     },
+     "notes": [
+      "missing"
+     ]
+    },
+    {
+     "people": 10,
+     "days": 21,
+     "ms": 801,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    }
+   ]
+  },
+  {
+   "session": "highs-3",
+   "arm": "highs",
+   "sessionMs": 532721,
+   "exit": 0,
+   "costUsd": 0.3168959,
+   "outputTokens": 14689,
+   "toolCalls": 12,
+   "uses": [
+    "highs"
+   ],
+   "leftFolder": false,
+   "scriptLines": 239,
+   "completed": false,
+   "shownCorrect": true,
+   "heldOutCorrect": 9,
+   "heldOut": 10,
+   "slowestMs": 20013,
+   "rows": [
+    {
+     "people": 12,
+     "days": 28,
+     "ms": 710,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 28,
+     "ms": 743,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 21,
+     "ms": 673,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 28,
+     "ms": 901,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 30,
+     "days": 21,
+     "ms": 897,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 28,
+     "ms": 382,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 21,
+     "ms": 366,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 28,
+     "ms": 770,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 21,
+     "ms": 20013,
+     "late": true,
+     "ok": false,
+     "wrong": {
+      "repair": 1,
+      "people": 24,
+      "request": 1
+     },
+     "notes": [
+      "missed a possible roster"
+     ]
+    },
+    {
+     "people": 30,
+     "days": 28,
+     "ms": 1062,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 21,
+     "ms": 383,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    }
+   ]
+  },
+  {
+   "session": "layer-3",
+   "arm": "layer",
+   "sessionMs": 151878,
+   "exit": 0,
+   "costUsd": 0.2434572,
+   "outputTokens": 8855,
+   "toolCalls": 8,
+   "uses": [
+    "sundial-roster"
+   ],
+   "leftFolder": false,
+   "scriptLines": 57,
+   "completed": true,
+   "shownCorrect": true,
+   "heldOutCorrect": 10,
+   "heldOut": 10,
+   "slowestMs": 474,
+   "rows": [
+    {
+     "people": 12,
+     "days": 28,
+     "ms": 120,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 28,
+     "ms": 255,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 21,
+     "ms": 307,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 28,
+     "ms": 323,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 30,
+     "days": 21,
+     "ms": 365,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 28,
+     "ms": 202,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 14,
+     "days": 21,
+     "ms": 240,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 18,
+     "days": 28,
+     "ms": 384,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 24,
+     "days": 21,
+     "ms": 285,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 30,
+     "days": 28,
+     "ms": 474,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    },
+    {
+     "people": 10,
+     "days": 21,
+     "ms": 199,
+     "late": false,
+     "ok": true,
+     "wrong": {
+      "repair": 0,
+      "people": 0,
+      "request": 0
+     },
+     "notes": []
+    }
+   ]
+  }
+ ]
+}

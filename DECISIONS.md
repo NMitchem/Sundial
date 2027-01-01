@@ -10,6 +10,8 @@ These are the choices behind the [plan](PLAN.md) as of 2026-12-30. Keep rejected
 
 **Reopen** if outside integrations mostly submit unrelated models, or a simple fresh solve makes the same interactions equally straightforward.
 
+**Evidence against, 2027-01-01.** In the [first-use test](sdk/bench/first-use/README.md) agents without Sundial wrote correct one-shot planners for all five tasks, faster and for less. That meets the second condition for small problems with one structure. It leaves repeated edits, multi-day rules and proofs untested. The owner has not yet decided whether to reopen.
+
 ## 2. Lead with a costly consequence
 
 **Adopted.** Use bounded cover as the first hard comparison. Replacing Jo at the door costs 20 there and 5 at the desk. Direct filtering misses the replacement entirely. In the [Balanced fixture](docs/coverage.md), allowing one other move changed the number of repairable absences from 22 to 61 out of 66. In Tight it reached just 9. Useful comparisons include the cases we cannot fix.
@@ -39,6 +41,8 @@ The [standby benchmark](docs/BENCH.md) measured median fresh processes of 2.27 m
 | Python with native libraries | Ready access to mature modeling, numerical and research tools. | Use it for a production path if real integrations already live there and a native solver wins including interchange. The pure loop benchmark cannot decide this. |
 | Haskell | Algebraic data types and rewrite rules merit consideration for a future compiler. | Prototype one transformation if expressing and checking rewrites becomes the bottleneck. Measure build, startup, distribution and interoperability first. |
 | C++, Zig or a specialized code generator | Direct control over layout, vectorization or a fixed workload. | Require a measured bottleneck and an equal verifier. Measure build times and portability alongside runtime. |
+
+**2027-01-01.** The first row's test has an answer. In [real agent tool calls](sdk/bench/host/README.md), native startup saves 48 ms of a 1.7-second step, or 2.8%. Keep TypeScript as the main implementation and leave the Rust crate at its current subset. **Reopen** for a host that can't run Node, a program already written in Rust, or a loop that calls Sundial thousands of times without a model in between.
 
 There are no comparative Haskell, C++ or Zig measurements here. Avoid maintaining parallel production engines by default. Keep an independent test oracle even after replacing an implementation.
 
@@ -70,6 +74,10 @@ There are no comparative Haskell, C++ or Zig measurements here. Avoid maintainin
 
 **Proposed integration experiment.** A Charpente application could persist a roster revision and conditionally apply the chosen repair. A replay test could inject a competing edit between preview and commit. Retrace could help investigate an unexpected execution on a supported machine. Sundial supplies the mathematical question and independently checkable outcome. A recorded execution alone cannot establish that a cheaper feasible plan was impossible.
 
+**2027-01-01.** The owner asked for this experiment before any real incident called for it. [`examples/roster-host`](examples/roster-host/README.md) is a Charpente app that accepts a roster repair only if it's legal, up to date and honest about its price. Both projects stay independent. The checker had to be ported to Rust, and it confirms legality and price, not that a plan is the cheapest. Retrace played no part.
+
+**Later that day.** The host now checks Sundial's proofs too, so it can say that no legal repair costs less than a given price. That only means something if the host keeps its own list of who has said no. An author who could add to the list could make a dear plan look cheapest.
+
 **Reopen** when a real cross-project incident needs this workflow. Today the package depends on neither sibling. Start with a saved request, answer and revision before building an adapter.
 
 ## 9. Keep the price menu separate from the selected plan
@@ -96,3 +104,26 @@ revision identity and authorization in the host.
 **Reopen** the format before expanding to repair lists or programs with
 additional integer constraints. Require explicit evidence for any omitted
 choice. A single assignment certificate cannot establish that broader claim.
+
+## 11. Put a thin layer over a general solver when rules span days
+
+**Proposed 2027-01-01, for the owner to decide.** The [month-long roster test](sdk/bench/roster/README.md)
+needed rules the three typed engines can't express. HiGHS Wasm handled them
+inside one frame for a typical question, and the only new ideas were keeping
+the model alive, pinning tied shifts and a separate checker. Keep the typed
+engines for what they already prove. Let Sundial own the question, the reuse
+and the evidence, and let an existing solver own the search.
+
+**Evidence against packaging it, same day.** The condition below was met. In the
+[repeat for agents](sdk/bench/ward-use/README.md), six of six sessions with
+HiGHS alone built a correct month-long planner, as fast and as cheaply as the
+six with the layer. Our advice is to keep the layer as a research tool and not
+ship it as a way to solve rosters. The checker is the part no session could
+take on trust from a solver. Whether anyone needs it is untested.
+
+**Alternative.** Write a specialized roster method. Nothing measured so far
+calls for one.
+
+**Reopen** if agents given HiGHS alone build the same thing as easily, if the
+solver's download size matters to a real user, or if larger rosters miss a
+deadline someone has agreed to.

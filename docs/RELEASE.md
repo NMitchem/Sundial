@@ -19,9 +19,8 @@ Order matters: get the repo public and CI green first, then the demo deploy
 
 ## 0. Decisions to make before you touch anything
 
-- [x] **Repo name.** Decided: **`NMitchem/Sundial`**. (The local working directory
-  is still `or-fable`; the crates and the npm package are `sundial-*` /
-  `sundial-lp`. `Cargo.toml`'s `repository` field matches the repo, capital S
+- [x] **Repo name.** Decided: **`NMitchem/Sundial`**. (The crates and the npm package
+  are `sundial-*` / `sundial-lp`. `Cargo.toml`'s `repository` field matches the repo, capital S
   included.)
 - [ ] **Visibility.** Public. (It's a Show HN.) **Still private, so do this:**
   ```bash

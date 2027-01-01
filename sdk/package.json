@@ -30,6 +30,7 @@
     "prepack": "npm run build",
     "bench:branches": "npm run build && node bench/branches.mjs",
     "bench:native": "npm run build && node bench/standby.mjs && node bench/runtime.mjs",
+    "bench:drag": "npm run demo && node bench/drag.mjs",
     "test:browser": "npm run demo && node test/browser.mjs"
   },
   "devDependencies": {

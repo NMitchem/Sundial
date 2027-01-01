@@ -188,6 +188,13 @@ include I/O and internal checks. Independent driver checks run separately.
 The comparison applies to this shared subset. It excludes the new Node-only
 structural edits, branches and budget engine.
 
+**Inside an agent's tool call, 2027-01-01.** We [repeated the full Balanced
+request](../sdk/bench/host/README.md) from fresh Claude Code sessions, 18 calls
+per command. Median calls took 50 ms with Rust, 98 ms with Node and 55 ms with
+a Node process that was already running. A call that did nothing took 48 ms.
+Rust saves 2.8% of a step, because the agent then takes 1.6 seconds to reply.
+That missed the 10% we'd set for porting more.
+
 ## Original language experiment
 
 The original [language decision](../DECISIONS.md) used a cost-only calculation.
@@ -246,7 +253,42 @@ The interval timer excludes unlocking and external spot checks. The larger alloc
 
 ## Browser and GPU boundary
 
-Run `npm run demo` and open `demo/gpu.html` in a WebGPU browser. The optional [hybrid experiment](../sdk/bench/gpu.mjs) builds the rank index on the CPU, searches in parallel on WebGPU, reads back allocations and verifies on CPU. The CPU methods passed their comparisons. Hardware timings remain open. The native Rust gate found no adapter in the execution sandbox. The browser test is in CI and can be run with `npm run test:browser` where Chrome is available. Simulated DOM interaction checks passed locally with canvas calls stubbed. Neither rendered frame rate nor hardware GPU speed is established by these numbers.
+Run `npm run demo` and open `demo/gpu.html` in a WebGPU browser. The optional [hybrid experiment](../sdk/bench/gpu.mjs) builds the rank index on the CPU, searches in parallel on WebGPU, reads back allocations and verifies on CPU. The browser test is in CI and can be run with `npm run test:browser` where Chrome is available. The native Rust gate found no adapter in the execution sandbox.
+
+**2027-01-01, real Chrome.** The browser suite passes on Chrome 159.0.8154.113, headless, on an Apple M4 Pro with its own GPU (`metal-3`, not a fallback adapter). Seven fresh pages each made 100 measured budget changes per size, and every method agreed on every allocation. Times are in ms, the median of the seven pages. They include dispatch, readback and checks. Chrome rounds to 0.1 ms, and the machine was busy with other work.
+
+| Allocation | Setup | p50 | p95 |
+| --- | ---: | ---: | ---: |
+| 4,096 recipients, SDK on CPU | 14.1 | <0.1 | 0.1 |
+| 4,096 recipients, rank search on CPU | 8.4 | 0.1 | 0.2 |
+| 4,096 recipients, rank search on WebGPU | 10.8 | 0.3 | 0.4 |
+| 65,536 recipients, SDK on CPU | 261.2 | 1.0 | 1.7 |
+| 65,536 recipients, rank search on CPU | 159.0 | 1.8 | 2.0 |
+| 65,536 recipients, rank search on WebGPU | 160.9 | 1.8 | 2.0 |
+
+**The GPU doesn't win at either size.** At the larger one it only draws level with the same search on the CPU, and the SDK beats both. Keep the SDK's CPU path. We didn't time the search, readback and checks separately.
+
+### Dragging and hiring
+
+[`drag.mjs`](../sdk/bench/drag.mjs) drags the render farm's budget with real mouse events for 30 seconds, then hires 15 crews of six. It times each edit from the browser's own event time until the checked result is on the page. A result is on time if it's finished before the next refresh and that refresh happens.
+
+| Headless Chrome, 60 refreshes a second | Drag | Hire |
+| --- | ---: | ---: |
+| Edits | 1,587 | 90 |
+| Edit to checked result, p50 / p95 / max | 0.3 / 0.5 / 4.1 ms | 0.9 / 1.0 / 1.8 ms |
+| On time | 100% | 98.9% |
+| Edits left unanswered | 0 | 0 |
+| Long frames | 0 of 1,799 | 1 of 211 |
+
+Five of the 1,592 mouse moves produced no edit. We didn't look into why. The last position matched the page.
+
+**This isn't a display measurement.** Headless Chrome keeps time without a screen. Run `npm run bench:drag -- --show` for a window on a real one, and keep the pointer off it.
+
+**On a real display, 2027-01-01, half done.** We tried twice on the Mac's built-in Liquid Retina XDR, which ran at 120 refreshes a second. That leaves half the time the plan's 60 Hz does. All 90 hires were answered in the first run, with p50 / p95 / max at 0.9 / 2.3 / 5.3 ms, 96.7% on time and 2 long frames of 356. The load average was over 70, from other work. **The drag has no result.** Something let go of the slider after 4 seconds in the first run and about 1 in the second. We suspect the real pointer and haven't confirmed it.
+
+The recorder passed that first drag. It had 212 edits where the headless run had 1,587, and the last position still matched the page because both had stopped. Now it stops with an error when edits dry up. We checked that by letting go of the slider halfway, and by freezing it.
+
+An earlier fault was in the timing. Our first version called everything on time even with every answer 25 ms late, so we slowed the page on purpose to check this one. It then reports 0% on time, and 91% when about one answer in ten is late.
 
 ## Original Rust and WebGPU LP solver
 

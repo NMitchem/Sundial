@@ -104,6 +104,11 @@ full witnesses and serialization. The comparison of parsed replies is
 outside the timer. These synthetic requests do not establish performance
 for other machines, the in-process SDK or a browser.
 
+Inside an agent's tool call the faster start hardly shows. In
+[Claude Code](../../sdk/bench/host/README.md) it saves 48 ms of a 1.7-second
+step, so this crate won't grow for speed alone. Use it where there's no Node
+or where your program is already Rust.
+
 The native executable was 801,072 bytes. With cached dependencies and a
 new Cargo target directory, one offline release build took 8.29 seconds
 and rebuilding after touching `src/cover.rs` took 0.90 seconds. Debug builds
