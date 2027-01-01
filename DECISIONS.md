@@ -98,3 +98,19 @@ revision identity and authorization in the host.
 **Reopen** the format before expanding to repair lists or programs with
 additional integer constraints. Require explicit evidence for any omitted
 choice. A single assignment certificate cannot establish that broader claim.
+
+## 11. Put a thin layer over a general solver when rules span days
+
+**Proposed 2027-01-01, for the owner to decide.** The [month-long roster test](sdk/bench/roster/README.md)
+needed rules the three typed engines can't express. HiGHS Wasm handled them
+inside one frame for a typical question, and the only new ideas were keeping
+the model alive, pinning tied shifts and a separate checker. Keep the typed
+engines for what they already prove. Let Sundial own the question, the reuse
+and the evidence, and let an existing solver own the search.
+
+**Alternative.** Write a specialized roster method. Nothing measured so far
+calls for one.
+
+**Reopen** if agents given HiGHS alone build the same thing as easily, if the
+solver's download size matters to a real user, or if larger rosters miss a
+deadline someone has agreed to.

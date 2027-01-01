@@ -56,3 +56,29 @@ When the linear answer has fractions, pin the likeliest shift and solve again, a
 ```sh
 node bench/roster/run.mjs --ward 19
 ```
+
+## Second result, January 1, 2027
+
+Revision `5c1ba8f`, same machine. All four predictions held for the 19-nurse ward. Raw rows for [19 nurses](results/2027-01-01-ward19.json) and [32 nurses](results/2027-01-01-ward32.json).
+
+| Milliseconds, p50 / p95 | 19 nurses, held out | 32 nurses, tuned on |
+| --- | ---: | ---: |
+| Build the model and find the cheapest repair | 2.4 / 4.3 | 4.9 / 8.5 |
+| Price every nurse, with plans and proofs | 13.6 / 48.5 | 28.7 / 151.5 |
+| Check all of those plans and proofs | 2.5 / 5.4 | 8.1 / 34.6 |
+| **Total** | **19.6 / 57.4** | **53.0 / 189.3** |
+| One nurse, one question | 0.4 / 3.3 | 0.7 / 5.4 |
+| Without pinning, repair and prices (one run, no checks) | 88.8 / 278.0 | 60.6 / 388.2 |
+| Without reuse, prices only (one run, no checks) | 96.3 / 218.8 | 176.0 / 374.8 |
+
+- **All 68 costs and nurse counts match the published table.**
+- **Answers with a proof:** 592 of 605 for 19 nurses, 1,130 of 1,141 for 32. The rest rest on integer search alone.
+- **Reuse against a new model per nurse:** 4.5× at p95 on one ward and 2.5× on the other. M5 asks for 3×, so count it as unmet.
+- **Don't credit pinning with the whole drop from 695 ms.** The machine was quieter in the second run. The row without pinning comes from the same run and is the fair comparison.
+
+## What it can't show
+
+- The absences are published test cases on two wards from one hospital. The prices of changing a day are the study's, not a manager's.
+- "Could change a day" includes changes that don't help anybody. A dispatcher is more likely to ask who can take a particular lost shift.
+- Soft preferences, several skills, part shifts and agreements between staff are missing.
+- The published times come from another computer and return bounds without plans, so they can't be divided by these.

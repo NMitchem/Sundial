@@ -104,3 +104,22 @@ They now point to the repository.
 **Next.** Stop improving the small single-wave case. Take the question to rules
 that span days, where a short handwritten algorithm no longer works, and give
 both sides the same Lisbon roster.
+
+## 2027-01-01 · M5 · A month of rules fits in a thin layer
+
+`a9b44b8` froze the [first roster test](../sdk/bench/roster/README.md) and
+`5c1ba8f` froze the second. Both wrap HiGHS Wasm and use a checker that shares
+no code with the layer. All 68 published Lisbon costs matched. Every nurse got
+a checked plan for the whole month, 98.6% of them with a proof.
+
+Fractional answers caused the slow tail in the first version. Most of them were
+ties, so pinning one shift at a time found a whole-number plan without a search.
+That was tuned on 32 nurses and then held up on 19, where the total was 57 ms at
+p95.
+
+Reuse was worth 4.5× on one ward and 2.5× on the other. That misses the 3× exit.
+The public cases also say nothing about the deadline a real ward needs.
+
+**Next.** The first-use test showed that agents can write the small planners
+themselves. Ask whether that still holds here. Give one group HiGHS and the
+other group this layer, on the same month-long request.

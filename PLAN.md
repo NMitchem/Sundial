@@ -73,6 +73,8 @@ See the [LP engineering record](docs/STATUS.md). Keep the taxi demo, movement-we
 
 **First test.** The current assignment model cannot express rest rules, consecutive-day limits or total assignments. Encode one Lisbon case with those rules, reproduce the baseline's cheapest repair and its bound for every nurse, then return a checked plan for each feasible choice. If that needs a general solver, compare a thin interface over one before writing a specialized method.
 
+**Done 2027-01-01, M5 stays open.** A [thin layer over HiGHS Wasm](sdk/bench/roster/README.md) reproduced all 68 published Lisbon costs. It returned a checked month-long plan for every nurse in 57 ms at p95 on the held-out 19-nurse ward and 189 ms with 32 nurses. About 98% of those answers also carry a proof. No specialized method was needed. Reuse beat rebuilding by 4.5× and 2.5×, so the 3× exit isn't met on both, and nobody who runs a roster has agreed a deadline.
+
 Retain prices, paths or another justified summary. Compare against a fresh specialized solve, current previews and a warm general solver. Check each revision against a cold oracle. Track invalidation, memory growth, p95 and worst case.
 
 **Exit.** Predict at least 3× lower p95 than rebuilding the same specialized model and sub-10 ms p95 on a declared workload. Publish the result against the strongest warm alternative. Repeat on a held-out edit stream from an outside application and identify the feature that becomes practical. Drop reuse that loses to rebuilding once verification and invalidation are counted. Any stale answer blocks that optimization.
