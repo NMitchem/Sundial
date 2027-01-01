@@ -42,6 +42,8 @@ The [standby benchmark](docs/BENCH.md) measured median fresh processes of 2.27 m
 | Haskell | Algebraic data types and rewrite rules merit consideration for a future compiler. | Prototype one transformation if expressing and checking rewrites becomes the bottleneck. Measure build, startup, distribution and interoperability first. |
 | C++, Zig or a specialized code generator | Direct control over layout, vectorization or a fixed workload. | Require a measured bottleneck and an equal verifier. Measure build times and portability alongside runtime. |
 
+**2027-01-01.** The first row's test has an answer. In [real agent tool calls](sdk/bench/host/README.md), native startup saves 48 ms of a 1.7-second step, or 2.8%. Keep TypeScript as the main implementation and leave the Rust crate at its current subset. **Reopen** for a host that can't run Node, a program already written in Rust, or a loop that calls Sundial thousands of times without a model in between.
+
 There are no comparative Haskell, C++ or Zig measurements here. Avoid maintaining parallel production engines by default. Keep an independent test oracle even after replacing an implementation.
 
 ## 5. Specialize explicitly before inferring structure

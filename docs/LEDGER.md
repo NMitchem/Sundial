@@ -260,3 +260,22 @@ every one 25 ms late. Test a stopwatch before trusting it.
 pass at 2.3 ms p95. The drag was cut off both times, after 4 seconds and after 1,
 so it has no result. Worse, the recorder passed the 4-second one. It compared the
 slider with the page and both had stopped. It now fails when the edits stop.
+
+## 2027-01-01 · M4 · A faster start gets lost in the tool call
+
+`bea89ce` froze the question the plan had left open. Does the Rust command's
+start matter on a real short-lived host? [Claude Code sessions](../sdk/bench/host/README.md)
+ran the same repair request 90 times. Rust answers 48 ms sooner than Node, and
+that's 2.8% of a step. The rule asked for 10%, so we stop porting for speed.
+
+All four predictions held, which mostly means the pilots had told us the answer.
+They also showed something we hadn't thought about. In auto mode the host's own
+permission check took seconds on some calls, far more than either command.
+
+We planted a 300 ms pause to test the stopwatch, and it read 316.
+
+**Limitation.** One host, one model and a busy machine. A host without Node is
+still a good reason for the Rust command. Nobody has asked for that yet.
+
+**Next.** Leave the crate alone. Work on what a solver can't give: evidence that
+somebody else can check.

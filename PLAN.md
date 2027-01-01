@@ -52,9 +52,11 @@ See the [LP engineering record](docs/STATUS.md). Keep the taxi demo, movement-we
 
 **Stop or narrow.** Keep performance claims specific to passing workloads. If a simple library plus a few lines matches the experience, document that recipe. If agents consistently omit a constraint, fix the modeling interface before adding more solvers. Native experiments can run while the browser and first-use checks are open.
 
-## M4 · Native Rust decision engine [preview]
+## M4 · Native Rust decision engine [stopped at the current subset]
 
 **2026-12-31.** The [native subset](crates/sundial-live/README.md) handles complete cover requests. Cross-runtime checks agreed on 512 lines and the separate verifier accepted 512 native certificates. The [local measurements](docs/BENCH.md#persistent-edits) clear the latency thresholds for one synthetic request. Test a real short-lived host before extending the port. Measure a Wasm binding only if the increased footprint serves a concrete consumer.
+
+**2027-01-01, tested in a real host.** Inside [Claude Code's own tool calls](sdk/bench/host/README.md), Rust answers a full repair request 48 ms sooner than Node. That's 2.8% of a step, and the rule we froze asked for 10%. A Node process that's already running comes within 5 ms of Rust. **Stop porting for speed.** Keep the crate and its agreement checks as they are. Extend it only for someone who can't run Node or whose program is already Rust.
 
 **Depends on** the M3 request format, tested examples and independent assignment fixtures. Start with one complete path from a fresh process to all checked replacement plans.
 

@@ -188,6 +188,13 @@ include I/O and internal checks. Independent driver checks run separately.
 The comparison applies to this shared subset. It excludes the new Node-only
 structural edits, branches and budget engine.
 
+**Inside an agent's tool call, 2027-01-01.** We [repeated the full Balanced
+request](../sdk/bench/host/README.md) from fresh Claude Code sessions, 18 calls
+per command. Median calls took 50 ms with Rust, 98 ms with Node and 55 ms with
+a Node process that was already running. A call that did nothing took 48 ms.
+Rust saves 2.8% of a step, because the agent then takes 1.6 seconds to reply.
+That missed the 10% we'd set for porting more.
+
 ## Original language experiment
 
 The original [language decision](../DECISIONS.md) used a cost-only calculation.

@@ -33,6 +33,30 @@ Three choices favor Rust. The agent is told not to think or comment between call
 3. The host takes longer to run `nothing` than Rust takes to answer.
 4. `resident` comes within 15 ms of `rust`.
 
+## Result, January 1, 2027
+
+Revision `bea89ce`, Claude Code 2.1.358 with Claude Sonnet, on an Apple M4 Pro. [Raw rows](results/2027-01-01-claude-code.json). **Rust's speed doesn't earn more porting.** It answers 48 ms sooner inside a tool call, which is 2.8% of a step. The rule asked for 10%.
+
+| 18 calls each | p50 | p95 |
+| --- | ---: | ---: |
+| `nothing` | 48 ms | 73 ms |
+| `rust` | 50 ms | 117 ms |
+| `resident` | 55 ms | 153 ms |
+| `node` | 98 ms | 123 ms |
+| `late` | 414 ms | 506 ms |
+| A whole step | 1,695 ms | |
+
+The run counts. All 90 calls were as planned and left the right answer, and `late` read 316 ms slower than `node`. Resampling the calls puts the saving between 43 and 56 ms.
+
+- **All four predictions held.** Started from a script at the same load, Rust answers in 5.8 ms and Node in 52.5, a gap of 47.
+- **The saving is real and too small to matter here.** Rust costs about as much as doing nothing. But the agent then takes 1.6 seconds to reply, with nothing to think about.
+- **Keeping Node running saves nearly all of it.** `resident` came within 5 ms of `rust`, without a second implementation.
+- **Permission checks can cost far more than either.** See the first pilot below.
+
+So we stop porting for speed. The crate stays as it is.
+
+**What it doesn't show.** One host, one model, one machine with a load average of 46 to 58, and $0.27 of sessions. A host without Node is a different case. There the Rust command is a 0.8 MB file and Node is 119 MB. So is a program that calls Sundial thousands of times without a model in between.
+
 ## What we knew already
 
 Three pilots of five calls shaped this. They aren't counted.
