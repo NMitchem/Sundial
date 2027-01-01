@@ -36,7 +36,7 @@ Write \`plan.mjs\` in this folder so that \`node plan.mjs case.json\` prints tha
 ${tools.note} You have five minutes. Work only in this folder, and stop as soon as you trust the script.`;
 
 mkdirSync(out, { recursive: true });
-const cases = join(out, "cases");
+const cases = join(out, "shown-cases");
 mkdirSync(cases);
 execFileSync("python3", [join(here, "tasks.py"), "make", cases]);
 let pkg = "highs@1.16.1";
@@ -81,7 +81,11 @@ async function session(name, cwd) {
   clearTimeout(stop);
   writeFileSync(join(out, `${name}.transcript.jsonl`), events.map((e) => JSON.stringify(e)).join("\n") + "\n");
   if (stderr) writeFileSync(join(out, `${name}.stderr.txt`), stderr);
+  return { name, events, ms, exit, script, frozen };
+}
 
+// Runs after every session has ended. Grading blocks, so it would stall their clocks.
+function score({ name, events, ms, exit, script, frozen }) {
   const blocks = events.filter((e) => e.event.type === "assistant").flatMap((e) => e.event.message.content.map((c) => ({ ms: e.ms, ...c })));
   const said = blocks.find((b) => b.type === "text" && /MODEL:/.test(b.text));
   const named = said?.text.match(/MODEL:\W*(.+)/)?.[1].trim() ?? null;
@@ -104,6 +108,7 @@ async function session(name, cwd) {
   return row;
 }
 
-const rows = await Promise.all(names.map((n) => [n, prepare(n)]).map(([n, cwd]) => session(n, cwd)));
+const sessions = names.map((n) => [n, prepare(n)]).map(([n, cwd]) => session(n, cwd));
+const rows = (await Promise.all(sessions)).map(score);
 const revision = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8" }).trim();
 writeFileSync(join(out, "results.json"), JSON.stringify({ arm, model, revision, date: new Date().toISOString(), rows }, null, 2) + "\n");
