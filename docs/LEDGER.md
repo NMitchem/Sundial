@@ -279,3 +279,20 @@ still a good reason for the Rust command. Nobody has asked for that yet.
 
 **Next.** Leave the crate alone. Work on what a solver can't give: evidence that
 somebody else can check.
+
+## 2027-01-01 · M6 · The checker could be fooled by rounding
+
+Reading the roster checker before porting it turned up a hole. It tested its
+final total and not the sums on the way there. With weights near 2^53 those
+round, so a forged proof on a ward whose cheapest repair costs 2 "proved" that
+nothing under 12 exists. Random tampering hadn't found it in 160,000 tries. A
+shift that needs everyone available found it at once, because the weights cancel
+and only the rounding is left.
+
+It now refuses any proof whose parts can't be added exactly. [Both wards run
+again](../sdk/bench/roster/README.md#a-hole-in-the-checker-closed-the-same-day)
+give the same results. The SDK's own verifier adds in BigInt
+and was never affected.
+
+**Lesson.** We tested the checker against proofs our solver might write. Test it
+against proofs somebody would write to fool it.

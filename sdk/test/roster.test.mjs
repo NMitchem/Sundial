@@ -141,6 +141,25 @@ test("no change to a proof can raise the bound past the true price", () => {
   assert(tried > 500);
 });
 
+test("a proof can't use numbers so large that rounding hides the gap", () => {
+  // Everyone is needed and one person is off. The weights cancel exactly, so only the rounding is left.
+  for (const staff of [3, 4, 5, 6, 7]) {
+    const nurse = { maxRun: 5, maxShifts: 5, worked: 0, run: 0, last: null };
+    const c = { days: 1, shifts: ["Day"], forbidden: [], need: [[staff]], from: 0, absent: [], nurses: Array(staff).fill(nurse), roster: Array.from({ length: staff }, (_, n) => [n ? 0 : null]) };
+    const desk = new Desk(c), { cost, proof } = desk.repair();
+    desk.dispose();
+    assert.deepEqual([cost, checkProof(c, {}, proof)], [2, 2]);
+    for (let k = 0; k < 2000; k++) {
+      const forged = { unit: 1, rules: [[["need", 0, 0], Number.MAX_SAFE_INTEGER - k]] };
+      let floor = -Infinity, ruledOut = false;
+      try { floor = checkProof(c, {}, forged); } catch (e) { assert.equal(e.message, "range"); }
+      try { ruledOut = checkProof(c, {}, forged, true); } catch (e) { assert.equal(e.message, "range"); }
+      assert(floor <= cost, `${staff} people, weight 2^53 - ${k + 1}: a floor of ${floor}`);
+      assert(!ruledOut, `${staff} people, weight 2^53 - ${k + 1}: called impossible`);
+    }
+  }
+});
+
 // Open days whose published shift somebody insists on keeping.
 function refusals(c, pick, most) {
   const open = c.nurses.flatMap((_, n) => Array.from({ length: c.days - first(c) }, (_, i) => [n, first(c) + i])).filter(([n, d]) => !away(c, n, d));

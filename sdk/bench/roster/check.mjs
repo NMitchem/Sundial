@@ -2,6 +2,8 @@
 // Whole-number arithmetic throughout.
 
 const fail = (reason) => { throw new Error(reason); };
+// Past 2^53 a sum rounds, and can round back to a small number that looks fine.
+const exact = (x) => (Number.isSafeInteger(x) ? x : fail("range"));
 // Days before this one are past.
 const firstDay = (c) => c.from ?? c.absent.reduce((a, [, d]) => Math.min(a, d), c.days);
 const isAway = (c, n, d) => c.absent.some(([m, e]) => m === n && e === d);
@@ -53,7 +55,8 @@ export function checkPlan(c, plan, question = {}) {
     if (question.involve === n && !changed) fail("question");
   });
   staffed.forEach((r, d) => r.forEach((k, s) => d >= start && k < c.need[d][s] && fail(`need ${d},${s}`)));
-  for (const [n, d] of question.keep ?? []) if (plan[n][d] !== c.roster[n][d]) fail("question");
+  exact(total);
+  for (const [n, d] of question.keep ?? []) if (plan[n][d] !== c.roster[n][d]) fail(`kept ${n},${d}`);
   if (question.take && plan[question.take[0]][question.take[1]] !== question.take[2]) fail("question");
   if (question.avoid && plan[question.avoid[0]][question.avoid[1]] === question.avoid[2]) fail("question");
   return total;
@@ -107,13 +110,16 @@ export function checkProof(c, question, proof, impossible = false) {
   const past = impossible && question.take?.[1] < start;
   if (past && c.roster[question.take[0]][question.take[1]] !== question.take[2]) return true;
   if (!Number.isSafeInteger(unit) || unit < 1) fail("unit");
-  let sum = 0, limits = 0;
+  let sum = 0, limits = 0, size = 0;
+  // Everything added below is counted here first. While the sizes add up exactly, so does any part of them.
+  const add = (x) => (exact((size += Math.abs(x))), x);
   for (const [name, times] of proof.rules) {
     const [cells, limit, sense] = rule(c, name, impossible ? {} : question);
     if (!Number.isSafeInteger(times) || Math.sign(times) !== sense) fail("sign");
-    sum += times * limit;
-    limits += times * limit;
-    for (const [n, d, s, k] of cells) credit.set(`${n},${d},${s}`, (credit.get(`${n},${d},${s}`) ?? 0) + times * k);
+    const part = add(times * limit);
+    sum += part;
+    limits += part;
+    for (const [n, d, s, k] of cells) credit.set(`${n},${d},${s}`, (credit.get(`${n},${d},${s}`) ?? 0) + add(times * k));
   }
   const wish = new Map(), kept = new Set((question.keep ?? []).map(String));
   let goal = 1, alone = 0;
@@ -137,16 +143,15 @@ export function checkProof(c, question, proof, impossible = false) {
       for (const s of choices) {
         const paid = s === null ? 0 : credit.get(`${n},${d},${s}`) ?? 0;
         const cost = impossible ? (s === null ? 0 : wish.get(`${n},${d},${s}`) ?? 0) : was === s ? 0 : price(c, n, d);
-        best = Math.min(best, cost * unit - paid);
+        best = Math.min(best, add(cost * unit) - paid);
         plain = Math.min(plain, -paid);
       }
       sum += best;
       alone += plain;
     }
-  if (!Number.isSafeInteger(sum) || !Number.isSafeInteger(alone + limits)) fail("range");
   if (!impossible) return Math.ceil(sum / unit);
   const asked = !past && (question.involve !== undefined || question.take !== undefined);
-  return alone + limits > 0 || (asked && sum > -goal * unit);
+  return alone + limits > 0 || (asked && sum > -add(goal * unit));
 }
 
 const planCost = ([c, question], roster) => checkPlan(c, roster, question);
@@ -224,7 +229,7 @@ export function checkPrefer(c, question, change, result) {
   for (let k = 0, i = 0; k <= last; k++) {
     while (known[i].k < k) i++;
     const b = known[i], a = b.k === k ? b : known[i - 1], at = reprice(c, change, k), width = b.k - a.k;
-    const low = sides.map((_, j) => (width ? Math.ceil((a.low[j] * (b.k - k) + b.low[j] * (k - a.k)) / width) : a.low[j]));
+    const low = sides.map((_, j) => (width ? Math.ceil(exact(exact(a.low[j] * (b.k - k)) + exact(b.low[j] * (k - a.k))) / width) : a.low[j]));
     const high = sides.map((q, j) => Math.min(...[a, b].map((p) => checkPlan(at, p.answers[j].roster, q))));
     const says = (yes, no, claim) => { if (!(claim ? yes : no)) fail("unproved"); };
     if (best === null || k <= best) says(high[0] <= low[1], low[0] > high[1], k === best);

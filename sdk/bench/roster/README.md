@@ -76,6 +76,12 @@ Revision `5c1ba8f`, same machine. All four predictions held for the 19-nurse war
 - **Reuse against a new model per nurse:** 4.5× at p95 on one ward and 2.5× on the other. M5 asks for 3×, so count it as unmet.
 - **Don't credit pinning with the whole drop from 695 ms.** The machine was quieter in the second run. The row without pinning comes from the same run and is the fair comparison.
 
+### A hole in the checker, closed the same day
+
+`checkProof` only looked at the size of its final total. JavaScript can't add whole numbers past 2^53 exactly, so a proof with huge weights could round on the way and still end on a small number. We forged one. On a one-day ward where the cheapest repair costs 2, it "proved" that nothing under 12 exists.
+
+Now it also adds up the size of every part, and refuses the proof with `range` if that total can't be exact. A test forges 10,000 of these. We ran both wards again with the stricter checker, for all three experiments on this page. It refused none of HiGHS's own proofs, and every result came out the same.
+
 ## What would have to change? Fixed before the 32-nurse ward was run
 
 This is the first test of [M6](../../../PLAN.md). We built it on the 19-nurse ward and held back the 32-nurse one. Before this was fixed we had looked at two things on that ward: the published prices, and which rule blocks a nurse from taking a lost shift.

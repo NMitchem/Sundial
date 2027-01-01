@@ -37,7 +37,7 @@ Days before `from` are past and never change. A day someone is absent costs noth
 
 `{ status: "optimal", cost, roster, how, proof }` or `{ status: "impossible", how, proof }`. An impossible answer has no proof when `how` is `"absent"`, `"past"` or `"search"`, which means the solver looked and found nothing. `cost` is the full price of that repair. Subtract `desk.repair().cost` for the extra.
 
-`checkPlan(roster, answer.roster, question)` walks the plan day by day and returns its price, or throws the first broken rule. `checkProof(roster, question, answer.proof)` returns a price no legal repair can beat. For an impossible answer, add `true` as a fourth argument and it returns whether the proof rules the question out. Use `{}`, `{ involve: n }`, `{ take: [n, day, shift] }` or `{ avoid: [n, day, shift] }` as the question. Add `keep: [[n, day], …]` to any of them for days that must stay as published. Neither uses the solver.
+`checkPlan(roster, answer.roster, question)` walks the plan day by day and returns its price, or throws the first broken rule. `checkProof(roster, question, answer.proof)` returns a price no legal repair can beat. For an impossible answer, add `true` as a fourth argument and it returns whether the proof rules the question out. Use `{}`, `{ involve: n }`, `{ take: [n, day, shift] }` or `{ avoid: [n, day, shift] }` as the question. Add `keep: [[n, day], …]` to any of them for days that must stay as published. Neither uses the solver. Both throw `range` rather than add numbers too large to add exactly.
 
 ## When nothing works
 
