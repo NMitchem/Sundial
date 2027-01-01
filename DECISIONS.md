@@ -76,6 +76,8 @@ There are no comparative Haskell, C++ or Zig measurements here. Avoid maintainin
 
 **2027-01-01.** The owner asked for this experiment before any real incident called for it. [`examples/roster-host`](examples/roster-host/README.md) is a Charpente app that accepts a roster repair only if it's legal, up to date and honest about its price. Both projects stay independent. The checker had to be ported to Rust, and it confirms legality and price, not that a plan is the cheapest. Retrace played no part.
 
+**Later that day.** The host now checks Sundial's proofs too, so it can say that no legal repair costs less than a given price. That only means something if the host keeps its own list of who has said no. An author who could add to the list could make a dear plan look cheapest.
+
 **Reopen** when a real cross-project incident needs this workflow. Today the package depends on neither sibling. Start with a saved request, answer and revision before building an adapter.
 
 ## 9. Keep the price menu separate from the selected plan

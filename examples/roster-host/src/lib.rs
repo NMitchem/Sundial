@@ -1,6 +1,7 @@
 //! A roster that accepts a repair only if it's legal and up to date, whoever
 //! made it. The solver runs somewhere else: a browser, a script or an agent.
-//! Accepting the plan, recording it and telling people is one transaction.
+//! Accepting the plan, recording it and telling people is one transaction. If
+//! the plan comes with a proof, the host also says how cheap a repair could be.
 
 pub mod roster;
 
@@ -9,7 +10,7 @@ use charpente::http::{ApiError, App, AppConfig, Conflict};
 use charpente::kernel::JobError;
 use charpente::outbound::{Call, Host, IdempotencyKey, Reply};
 use charpente::{Dead, Id, Schema, Tx, View, Wire, job, jobs, route, routes, table};
-use roster::{Case, Day};
+use roster::{Case, Day, Proof};
 use serde::{Deserialize, Serialize};
 use std::io;
 use std::time::Duration;
@@ -33,9 +34,23 @@ pub struct Revision {
     #[index]
     pub ward: Id<Ward>,
     pub number: u32,
-    /// "published", "absence" or "repair".
+    /// "published", "absence", "declined" or "repair".
     pub kind: String,
     pub case: String,
+    /// What a repair cost.
+    pub cost: Option<u32>,
+    /// No legal repair of the revision before this one costs less.
+    pub floor: Option<u32>,
+    /// What shows it, as its author sent it.
+    pub proof: Option<String>,
+}
+
+/// What the host worked out about a repair.
+#[derive(Default)]
+struct Evidence {
+    cost: Option<u32>,
+    floor: Option<u32>,
+    proof: Option<String>,
 }
 
 /// One row that hands out `Revision` ids.
@@ -49,7 +64,14 @@ fn open(text: &str) -> Result<Case, ApiError> {
     serde_json::from_str(text).map_err(|e| ApiError::Internal(format!("stored case: {e}")))
 }
 
-fn save(tx: &mut Tx, ward: Id<Ward>, number: u32, kind: &str, case: &Case) -> Result<(), ApiError> {
+fn save(
+    tx: &mut Tx,
+    ward: Id<Ward>,
+    number: u32,
+    kind: &str,
+    case: &Case,
+    evidence: Evidence,
+) -> Result<(), ApiError> {
     let case = serde_json::to_string(case).map_err(|e| ApiError::Internal(e.to_string()))?;
     let counter = Id::from_raw(0);
     let next = tx.get::<Counter>(counter)?.map_or(1, |c| c.next);
@@ -64,6 +86,9 @@ fn save(tx: &mut Tx, ward: Id<Ward>, number: u32, kind: &str, case: &Case) -> Re
         number,
         kind: kind.into(),
         case: case.clone(),
+        cost: evidence.cost,
+        floor: evidence.floor,
+        proof: evidence.proof,
     });
     tx.put(&Ward {
         id: ward,
@@ -82,7 +107,7 @@ pub struct Current {
 /// Why a plan or a change was turned down.
 #[derive(Debug, Wire, Serialize, Deserialize)]
 pub struct Refusal {
-    /// "exists", "outdated", "illegal" or "price".
+    /// "exists", "outdated", "illegal", "price" or "proof".
     pub reason: String,
     pub detail: String,
     /// The ward's revision now. Read it again before proposing another plan.
@@ -108,7 +133,7 @@ pub fn publish(tx: &mut Tx, id: Id<Ward>, body: Case) -> Result<u32, Conflict<Re
     if let Some(ward) = tx.get(id)? {
         return refuse("exists", "this ward is already published", ward.revision);
     }
-    save(tx, id, 1, "published", &body)?;
+    save(tx, id, 1, "published", &body, Evidence::default())?;
     Ok(1)
 }
 
@@ -136,11 +161,38 @@ pub fn absent(tx: &mut Tx, id: Id<Ward>, body: Absence) -> Result<u32, ApiError>
     if case.absent.contains(&pair) {
         return Ok(ward.revision);
     }
+    // Someone who's away has nothing left to say no to.
+    case.keep.retain(|k| *k != pair);
     case.absent.push(pair);
     case.validate()
         .map_err(|what| ApiError::BadRequest(format!("invalid absence: {what}")))?;
-    save(tx, id, ward.revision + 1, "absence", &case)?;
-    Ok(ward.revision + 1)
+    let next = ward.revision + 1;
+    save(tx, id, next, "absence", &case, Evidence::default())?;
+    Ok(next)
+}
+
+#[derive(Debug, Wire, Serialize, Deserialize)]
+pub struct Decline {
+    pub nurse: u32,
+    pub day: u32,
+}
+
+/// Someone won't change a day. The host keeps the list, because a floor depends
+/// on it. An author who could add to it could make a dear plan look cheapest.
+#[route(POST "/wards/:id/declined", public)]
+pub fn decline(tx: &mut Tx, id: Id<Ward>, body: Decline) -> Result<u32, ApiError> {
+    let ward = tx.get(id)?.ok_or(ApiError::NotFound)?;
+    let mut case = open(&ward.case)?;
+    let pair = vec![body.nurse, body.day];
+    if case.keep.contains(&pair) {
+        return Ok(ward.revision);
+    }
+    case.keep.push(pair);
+    case.validate()
+        .map_err(|what| ApiError::BadRequest(format!("invalid answer: {what}")))?;
+    let next = ward.revision + 1;
+    save(tx, id, next, "declined", &case, Evidence::default())?;
+    Ok(next)
 }
 
 #[derive(Clone, Debug, Wire, Serialize, Deserialize)]
@@ -150,6 +202,8 @@ pub struct Proposal {
     /// What its author says it costs.
     pub cost: u32,
     pub roster: Vec<Vec<Day>>,
+    /// The JSON text of Sundial's `answer.proof`, if its author has one.
+    pub proof: Option<String>,
 }
 
 #[derive(Debug, Wire, Serialize, Deserialize)]
@@ -157,6 +211,9 @@ pub struct Accepted {
     pub revision: u32,
     /// Who will be told.
     pub changed: Vec<u32>,
+    /// No legal repair costs less than this, given everyone's answers so far.
+    /// The plan is a cheapest one if this equals its cost. `None` without a proof.
+    pub floor: Option<u32>,
 }
 
 #[route(POST "/wards/:id/repairs", public)]
@@ -177,10 +234,31 @@ pub fn repair(tx: &mut Tx, id: Id<Ward>, body: Proposal) -> Result<Accepted, Con
     if cost != u64::from(body.cost) {
         return refuse("price", format!("it costs {cost}"), ward.revision);
     }
+    let floor = match &body.proof {
+        None => None,
+        Some(text) => {
+            let floor = serde_json::from_str::<Proof>(text)
+                .map_err(|_| "unreadable")
+                .and_then(|proof| case.floor(&proof));
+            match floor {
+                Ok(floor) => Some(u32::try_from(floor.max(0)).unwrap_or(u32::MAX)),
+                Err(what) => return refuse("proof", what, ward.revision),
+            }
+        }
+    };
+    // This plan is a legal repair, so a floor above it means the checker is wrong.
+    if floor.is_some_and(|floor| floor > body.cost) {
+        return Err(ApiError::Internal("a floor above a legal plan".into()).into());
+    }
     let changed = case.changed(&body.roster);
     case.roster = body.roster;
     let revision = ward.revision + 1;
-    save(tx, id, revision, "repair", &case)?;
+    let evidence = Evidence {
+        cost: Some(body.cost),
+        floor,
+        proof: body.proof,
+    };
+    save(tx, id, revision, "repair", &case, evidence)?;
     for &nurse in &changed {
         tx.enqueue(Notify {
             ward: id,
@@ -188,7 +266,40 @@ pub fn repair(tx: &mut Tx, id: Id<Ward>, body: Proposal) -> Result<Accepted, Con
             nurse,
         });
     }
-    Ok(Accepted { revision, changed })
+    Ok(Accepted {
+        revision,
+        changed,
+        floor,
+    })
+}
+
+#[derive(Debug, Wire, Serialize, Deserialize)]
+pub struct Past {
+    pub number: u32,
+    pub kind: String,
+    pub case: Case,
+    pub cost: Option<u32>,
+    pub floor: Option<u32>,
+    pub proof: Option<String>,
+}
+
+/// Every revision with its evidence, so anyone can check a repair again later.
+#[route(GET "/wards/:id/history", public)]
+pub fn history(tx: &mut Tx, id: Id<Ward>) -> Result<Vec<Past>, ApiError> {
+    let mut rows = Revision::by_ward(tx, &id)?;
+    rows.sort_by_key(|r| r.number);
+    rows.into_iter()
+        .map(|r| {
+            Ok(Past {
+                number: r.number,
+                kind: r.kind,
+                case: open(&r.case)?,
+                cost: r.cost,
+                floor: r.floor,
+                proof: r.proof,
+            })
+        })
+        .collect()
 }
 
 /// Tells one person their days changed. An accepted repair nobody hears about
@@ -243,7 +354,7 @@ pub fn build_app(disk: Box<dyn Disk>, entropy: Box<dyn Entropy>) -> io::Result<A
         entropy,
         AppConfig::default(),
     )?
-    .mount(routes![publish, current, absent, repair])
+    .mount(routes![publish, current, history, absent, decline, repair])
     .mount_jobs(jobs![Notify])
     .outbound(Host::new(NOTIFIER)))
 }

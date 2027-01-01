@@ -296,3 +296,27 @@ and was never affected.
 
 **Lesson.** We tested the checker against proofs our solver might write. Test it
 against proofs somebody would write to fool it.
+
+## 2027-01-01 · M6 · A repair anyone can check is the cheapest
+
+The [roster host](../examples/roster-host/README.md) could tell that a plan was
+legal, but not whether a cheaper one exists. Now it can. The author sends
+Sundial's proof with the plan, the host adds it up in Rust, and the answer comes
+back with a floor. In the live run a repair costs 17, the floor is 17, and a
+reader with the history and no solver gets the same two numbers.
+
+Writing it settled a design question. The floor depends on who has said no. If
+authors supply that list, they can make a dear plan look cheapest, so the host
+keeps it.
+
+The Rust checker agrees with the JavaScript one on 985 plans and 860 proofs,
+most of them tampered with. In about 250 simulated histories a full search never
+finds a repair cheaper than a recorded floor. We planted 20 new faults. The tests
+missed four at first and caught another only by luck. All 32, old and new, are
+caught now.
+
+**Limitation.** The ward is made up. Nobody has said they'd want a proof before
+approving a repair.
+
+**Next.** Ask someone who runs a roster two things: which changes would they
+make, and would a proof change what they approve?

@@ -1,6 +1,7 @@
 // The whole path on a made-up month: two sick calls, a plan that's out of date,
-// one that's been tampered with, a refusal, an accepted repair, a lost reply
-// and a killed server. The solver runs here and the server only checks.
+// one that's been tampered with, a refusal, a dear plan with a forged proof, an
+// accepted repair, a lost reply and a killed server. Then somebody else checks
+// it all again. The solver runs here and the server only checks.
 //
 //   cargo build && node live.mjs
 import assert from "node:assert/strict";
@@ -10,6 +11,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { checkPlan, checkProof } from "../../sdk/bench/roster/check.mjs";
 import { Desk } from "../../sdk/bench/roster/desk.mjs";
 import { numbered, wards } from "../../sdk/bench/ward-use/cases.mjs";
 
@@ -47,13 +49,13 @@ async function until(test) {
 }
 const say = (what, r) => console.log(`${what.padEnd(58)} ${r.status} ${JSON.stringify(r.body.conflict ?? r.body).slice(0, 110)}`);
 
-// What any author does: read the ward, solve, and send the plan with its revision.
-async function plan(keep = []) {
-  const { body } = await call("GET", "/wards/1"), desk = new Desk({ ...body.case, price: body.case.price ?? undefined });
-  const a = keep.length ? desk.refuse(keep) : desk.repair();
+const open = (c) => ({ ...c, price: c.price ?? undefined });
+// What any author does: read the ward, solve, and send the plan with its revision and proof.
+async function plan(also = []) {
+  const { body } = await call("GET", "/wards/1"), desk = new Desk(open(body.case)), a = desk.refuse([...body.case.keep, ...also]);
   desk.dispose();
   assert.equal(a.status, "optimal");
-  return { proposal: { revision: body.revision, cost: a.cost, roster: a.roster }, now: body.case };
+  return { proposal: { revision: body.revision, cost: a.cost, roster: a.roster, proof: a.proof && JSON.stringify(a.proof) }, now: body.case };
 }
 const moved = (c, roster) => roster.flatMap((row, n) => row.flatMap((s, d) => (s !== c.roster[n][d] && !c.absent.some(([m, e]) => m === n && e === d) ? [[n, d]] : [])));
 
@@ -64,7 +66,7 @@ try {
   // A second person, working three days later, calls in while the first plan is being made.
   const second = [month.roster.findIndex((row, n) => !absent.some(([m]) => m === n) && row[from + 3] !== null), from + 3];
 
-  let r = await call("POST", "/wards/1", { ...month, absent: [], from, price });
+  let r = await call("POST", "/wards/1", { ...month, absent: [], keep: [], from, price });
   say(`${month.nurses.length} people, ${month.days} days: published`, r);
   assert.equal(r.status, 201);
   for (const [nurse, day] of absent) r = await call("POST", "/wards/1/absences", { nurse, day });
@@ -88,12 +90,22 @@ try {
   assert.deepEqual([r.status, r.body.conflict.reason], [409, "price"]);
   assert.equal(messages.size, 0);
 
-  const agreed = await plan([asked[0]]), key = "the-accepted-one";
+  r = await call("POST", "/wards/1/declined", { nurse: asked[0][0], day: asked[0][1] });
+  say(`nurse ${asked[0][0]} says no to day ${asked[0][1]}`, r);
+  const agreed = await plan(), key = "the-accepted-one";
   assert(!moved(agreed.now, agreed.proposal.roster).some((m) => String(m) === String(asked[0])));
-  console.log(`nurse ${asked[0][0]} says no to day ${asked[0][1]}: the repair goes from ${offer.proposal.cost} to ${agreed.proposal.cost}`);
+  console.log(`the cheapest repair goes from ${offer.proposal.cost} to ${agreed.proposal.cost}`);
+  r = await call("POST", "/wards/1/repairs", { ...agreed.proposal, proof: '{"unit":1,"rules":[[["cap",0],9]]}' });
+  say("the same plan with a proof that adds up wrong", r);
+  assert.deepEqual([r.status, r.body.conflict.reason, r.body.conflict.detail], [409, "proof", "sign"]);
+  // An author who left more people alone than anyone asked. It's a legal plan, and the host can't be told it's the cheapest.
+  const spared = moved(agreed.now, agreed.proposal.roster).slice(0, 2), dear = await plan(spared);
+  const shown = checkProof(open(agreed.now), { keep: agreed.now.keep }, JSON.parse(dear.proposal.proof));
+  assert(dear.proposal.cost > agreed.proposal.cost && shown <= agreed.proposal.cost);
+  console.log(`sparing two more people would cost ${dear.proposal.cost}, and its proof only shows that nothing costs less than ${shown}`);
   r = await call("POST", "/wards/1/repairs", agreed.proposal, key);
-  say("the next best repair", r);
-  assert.equal(r.status, 200);
+  say("the cheapest repair", r);
+  assert.deepEqual([r.status, r.body.floor], [200, agreed.proposal.cost]);
   const people = [...new Set(moved(agreed.now, agreed.proposal.roster).map(([n]) => n))].sort((a, b) => a - b);
   assert.deepEqual(r.body.changed, people);
 
@@ -111,6 +123,11 @@ try {
   await new Promise((r) => setTimeout(r, 1000));
   assert.deepEqual([...messages.values()].map((m) => Number(m.nurse)).sort((a, b) => a - b), people);
   console.log(`messages sent: ${messages.size}, one each to nurses ${people.join(", ")}`);
+
+  // Somebody who trusts neither the author nor the server checks the record, with no solver.
+  const { body: past } = await call("GET", "/wards/1/history"), last = past.at(-1), was = past.at(-2).case, no = { keep: was.keep };
+  assert.deepEqual([checkPlan(open(was), last.case.roster, no), checkProof(open(was), no, JSON.parse(last.proof))], [last.cost, last.floor]);
+  console.log(`checked again from the record: it costs ${last.cost} and nothing legal costs less than ${last.floor}`);
 } finally {
   server?.kill("SIGKILL");
   notifier.close();

@@ -69,6 +69,12 @@ pub fn legal(case: &Case, plan: &[Vec<Day>]) -> Result<(), String> {
         if row[..from] != case.roster[n][..from] {
             return Err(format!("nurse {n}'s past was rewritten"));
         }
+        for pair in &case.keep {
+            let d = pair[1] as usize;
+            if pair[0] as usize == n && row[d] != case.roster[n][d] {
+                return Err(format!("nurse {n} said no to changing day {d}"));
+            }
+        }
         for pair in &case.absent {
             if pair[0] as usize == n && row[pair[1] as usize].is_some() {
                 return Err(format!("nurse {n} works day {} while away", pair[1]));
@@ -107,4 +113,82 @@ pub fn legal(case: &Case, plan: &[Vec<Day>]) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// The study's prices: 1 to change a worked day, 2 a day off, 1 more at weekends.
+pub fn price(case: &Case, nurse: usize, day: usize) -> u32 {
+    1 + u32::from(case.roster[nurse][day].is_none()) + u32::from(day % 7 > 4)
+}
+
+/// A legal repair that costs less than `limit`, if there is one. At the first
+/// broken rule, try every change that could mend it. Any legal repair makes one
+/// of them, so this can't miss one. It knows nothing about proofs.
+pub fn cheaper(case: &Case, limit: u32) -> Option<Vec<Vec<Day>>> {
+    let mut plan = case.roster.clone();
+    let mut fixed = vec![vec![false; case.days as usize]; plan.len()];
+    for a in &case.absent {
+        plan[a[0] as usize][a[1] as usize] = None;
+    }
+    for cell in case.absent.iter().chain(&case.keep) {
+        fixed[cell[0] as usize][cell[1] as usize] = true;
+    }
+    for row in &mut fixed {
+        row[..case.from as usize].fill(true);
+    }
+    mend(case, &mut plan, &mut fixed, limit).then_some(plan)
+}
+
+fn mend(case: &Case, plan: &mut [Vec<Day>], fixed: &mut [Vec<bool>], left: u32) -> bool {
+    if left == 0 {
+        return false;
+    }
+    let Some(changes) = first_fault(case, plan) else {
+        return true;
+    };
+    for (n, d, to) in changes {
+        let (was, cost) = (plan[n][d], price(case, n, d));
+        if fixed[n][d] || was == to || cost >= left {
+            continue;
+        }
+        (plan[n][d], fixed[n][d]) = (to, true);
+        if mend(case, plan, fixed, left - cost) {
+            return true;
+        }
+        (plan[n][d], fixed[n][d]) = (was, false);
+    }
+    false
+}
+
+/// Every single change that could mend the first broken rule, or `None` if none is broken.
+fn first_fault(case: &Case, plan: &[Vec<Day>]) -> Option<Vec<(usize, usize, Day)>> {
+    let days = case.days as usize;
+    for d in case.from as usize..days {
+        for (s, need) in case.need[d].iter().enumerate() {
+            let to = Some(s as u8);
+            if plan.iter().filter(|row| row[d] == to).count() < *need as usize {
+                return Some((0..plan.len()).map(|n| (n, d, to)).collect());
+            }
+        }
+    }
+    for (n, nurse) in case.nurses.iter().enumerate() {
+        let row = &plan[n];
+        for d in 1..days {
+            if let (Some(a), Some(b)) = (row[d - 1], row[d])
+                && case.forbidden.contains(&vec![a, b])
+            {
+                let any = [None, Some(0), Some(1)];
+                let of = |d| any.iter().map(move |to| (n, d, *to));
+                return Some(of(d - 1).chain(of(d)).collect());
+            }
+        }
+        let off = |days: std::ops::Range<usize>| days.map(|d| (n, d, None)).collect();
+        let long = nurse.max_run as usize + 1;
+        if let Some(d) = (0..days + 1 - long).find(|d| row[*d..d + long].iter().all(Day::is_some)) {
+            return Some(off(d..d + long));
+        }
+        if row.iter().flatten().count() > nurse.max_shifts as usize {
+            return Some(off(0..days));
+        }
+    }
+    None
 }
