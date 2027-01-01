@@ -72,6 +72,8 @@ There are no comparative Haskell, C++ or Zig measurements here. Avoid maintainin
 
 **Proposed integration experiment.** A Charpente application could persist a roster revision and conditionally apply the chosen repair. A replay test could inject a competing edit between preview and commit. Retrace could help investigate an unexpected execution on a supported machine. Sundial supplies the mathematical question and independently checkable outcome. A recorded execution alone cannot establish that a cheaper feasible plan was impossible.
 
+**2027-01-01.** The owner asked for this experiment before any real incident called for it. [`examples/roster-host`](examples/roster-host/README.md) is a Charpente app that accepts a roster repair only if it's legal, up to date and honest about its price. Both projects stay independent. The checker had to be ported to Rust, and it confirms legality and price, not that a plan is the cheapest. Retrace played no part.
+
 **Reopen** when a real cross-project incident needs this workflow. Today the package depends on neither sibling. Start with a saved request, answer and revision before building an adapter.
 
 ## 9. Keep the price menu separate from the selected plan

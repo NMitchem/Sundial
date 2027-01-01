@@ -185,3 +185,26 @@ to the first person asked failed in about half the stuck incidents.
 These refusals are simulated, and nobody who runs a roster has seen this.
 
 **Next.** A host that accepts or refuses a repair with the checker alone.
+
+## 2027-01-01 · 1.0 · A host that accepts good plans and refuses the rest
+
+[`examples/roster-host`](../examples/roster-host/README.md) is a roster server
+built on Charpente. It never solves anything. It accepts a repair from anyone if
+the plan was built on the current roster, follows every rule and states its real
+price. Saving the roster and queuing the messages is one transaction.
+
+Charpente's simulator sends it good, late, careless and dishonest plans through
+crashes and outages. It found that a long outage could leave a nurse untold
+about a changed shift. That's fixed. Our own test needed work too. It missed two
+of the first eight faults we planted, and now catches all 12.
+
+In the live run the solver proposes, the server refuses an outdated plan, an
+illegal one and one that understates its price. It accepts the next one and is
+killed. The restarted server still has the roster, and a re-sent request
+changes nothing.
+
+This is the stale and tampered part of the 1.0 test, on made-up data and judged
+by us. It says nothing yet about whether anyone wants it.
+
+**Next.** Put it in front of someone who runs a roster, and ask which rules and
+changes they'd trust it with.
