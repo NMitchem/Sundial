@@ -163,9 +163,37 @@ node sdk/bench/roster/preferred.mjs 32 --out /tmp/preferred-32.json
 node sdk/bench/roster/preferred.mjs 32 --time
 ```
 
+### Result, January 1, 2027
+
+Revision `8989962`. Raw rows for [19 nurses](results/2027-01-01-preferred19.json) and [32 nurses](results/2027-01-01-preferred32.json). **It passes, and all four predictions held.**
+
+| | 19 nurses, built on | 32 nurses, held out |
+| --- | ---: | ---: |
+| Questions, all agreeing with the general model and checked without a solver | 744 | 834 |
+| One nurse, one day: a lower price makes them best | 66 of 124 | 65 of 139 |
+| One nurse, one day: subtracting is right | 124 of 124 | 139 of 139 |
+| One nurse, every day: a lower price makes them best | 87 of 124 | 97 of 139 |
+| One nurse, every day: crossing two plans is wrong | 29 of 124 | 33 of 139 |
+| Everyone's days off or weekends: a new price makes the nurse best | 7 of 496 | 0 of 556 |
+
+| Milliseconds, p50 / p95 | 19 nurses | 32 nurses |
+| --- | ---: | ---: |
+| Search | 6.9 / 20.1 | 12.3 / 41.6 |
+| Check | 3.5 / 10.8 | 7.5 / 69.5 |
+| Both | 10.6 / 29.7 | 20.6 / 102.1 |
+| Solve every step, no check | 29.0 / 101.1 | 56.2 / 254.7 |
+
+- **For one price, subtract.** It needs two questions we already had and was right every time. There's nothing to add to the library for it.
+- **For several prices, two plans aren't enough.** On the larger ward, crossing them was wrong on about 1 in 4. In 14 of those 33 it named a price that would do when none would. In 7 it found none when there was one.
+- **The study's weights hardly matter here.** We can't defend what a weekend or a day off costs. Within the ranges we tried, getting one of them wrong almost never turned a dearer nurse into the best choice.
+- **Often no price will do.** In 74 of 139 cases on the larger ward, the nurse still wasn't best with that day free.
+- **The search is 6× faster at p95 than solving every step** on the larger ward, or 2.5× with the check included. Most questions took two solves. The machine was busy with other work, so compare the rows with each other and not with the tables above.
+- **Nobody asked for these nurses.** We drew them at random. A real preference may fall on people who are closer to best, or further from it.
+
 ## What it can't show
 
 - The absences are published test cases on two wards from one hospital. The prices of changing a day are the study's, not a manager's.
 - "Could change a day" includes changes that don't help anybody. A dispatcher is more likely to ask who can take a particular lost shift.
+- We moved one kind of price at a time. Two weights that are both wrong could still change the answer.
 - Soft preferences, several skills, part shifts and agreements between staff are missing.
 - The published times come from another computer and return bounds without plans, so they can't be divided by these.

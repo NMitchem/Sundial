@@ -208,3 +208,35 @@ by us. It says nothing yet about whether anyone wants it.
 
 **Next.** Put it in front of someone who runs a roster, and ask which rules and
 changes they'd trust it with.
+
+## 2027-01-01 · M6 · What would make your choice the best one
+
+`8989962` froze a [test of preferred choices](../sdk/bench/roster/README.md#what-would-make-the-choice-you-prefer-the-best-one-fixed-before-the-32-nurse-ward-was-run)
+on the published hospital rosters. Somebody wants a nurse the cheapest repair
+doesn't use. How far would prices have to move before that nurse is the best one?
+
+It passed on the held-out ward. All 1,578 answers across both wards match a
+general integer model and check out without a solver.
+
+The simplest case needs nothing new. When one person's price for one day can
+move, subtract two prices we already return. That was right 263 times out of
+263. When all of one person's prices move together, crossing today's two plans
+was wrong on 62 of 263. That's the only part that earns a search.
+
+One result matters beyond this question. We've said all along that we can't
+defend what a weekend or a day off costs. Moving either one made a dearer nurse
+the best choice in 7 of 1,052 questions. So for these nurses, and moving one
+weight at a time, the answer rarely depends on the numbers we can't defend.
+
+The first search reused proofs across prices and was no faster than solving
+every step. The second uses the fact that the cheapest price can't dip between
+two solved steps, and mostly needs two solves. Our first tests missed 8 of 14
+planted faults. Reading the checker again turned up a hole they hadn't: it
+accepted a point from beyond a bend, where the argument fails. That's closed,
+and all 15 faults in the final set are caught.
+
+The preferred nurses were drawn at random. Nobody wanted them.
+
+**Next.** All three M6 questions have tested answers on borrowed rosters. Ask a
+dispatcher which changes they'd make. Meanwhile, finish M3's browser
+measurements.

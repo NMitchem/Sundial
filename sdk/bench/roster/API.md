@@ -10,6 +10,8 @@ desk.repair();                      // the cheapest repair
 desk.involve(2);                    // the cheapest repair that changes one of nurse 2's days
 desk.take(2, 9, 0);                 // the cheapest repair in which nurse 2 works shift 0 on day 9
 desk.refuse([[2, 9], [4, 9]]);      // the cheapest repair that leaves those [nurse, day] pairs alone
+desk.answer({ avoid: [2, 9, 0] });  // the cheapest repair in which nurse 2 doesn't work shift 0 on day 9
+desk.reprice(price);                // ask the next questions at other prices, on the same model
 desk.dispose();
 ```
 
@@ -35,7 +37,7 @@ Days before `from` are past and never change. A day someone is absent costs noth
 
 `{ status: "optimal", cost, roster, how, proof }` or `{ status: "impossible", how, proof }`. An impossible answer has no proof when `how` is `"absent"`, `"past"` or `"search"`, which means the solver looked and found nothing. `cost` is the full price of that repair. Subtract `desk.repair().cost` for the extra.
 
-`checkPlan(roster, answer.roster, question)` walks the plan day by day and returns its price, or throws the first broken rule. `checkProof(roster, question, answer.proof)` returns a price no legal repair can beat. For an impossible answer, add `true` as a fourth argument and it returns whether the proof rules the question out. Use `{}`, `{ involve: n }` or `{ take: [n, day, shift] }` as the question. Add `keep: [[n, day], …]` to any of them for days that must stay as published. Neither uses the solver.
+`checkPlan(roster, answer.roster, question)` walks the plan day by day and returns its price, or throws the first broken rule. `checkProof(roster, question, answer.proof)` returns a price no legal repair can beat. For an impossible answer, add `true` as a fourth argument and it returns whether the proof rules the question out. Use `{}`, `{ involve: n }`, `{ take: [n, day, shift] }` or `{ avoid: [n, day, shift] }` as the question. Add `keep: [[n, day], …]` to any of them for days that must stay as published. Neither uses the solver.
 
 ## When nothing works
 
@@ -49,5 +51,30 @@ Days before `from` are past and never change. A day someone is absent costs noth
 | `leaveShort: [day, shift]` | One person fewer on that shift. |
 
 It never changes a rule you didn't list, and there is no edit for the rest rule. Between equally priced changes it picks the one with the cheapest repair. It never adds your price to the repair's. The answer is `unlocked` with the change and the repair, `possible` if nothing had to change, or `impossible`. `checkUnlock(roster, question, edits, result)` confirms that no cheaper change on your list would do, without the solver. It throws `unproved` when the evidence falls short.
+
+## When you'd rather have somebody else
+
+You want nurse 2 on a shift, and the cheapest repair uses nurse 5. How far would prices have to move?
+
+**If only nurse 2's price for that day can move, subtract.** Take the cost of `take(2, day, shift)` and subtract the cost of `refuse([[2, day]])`. Lower the price by that much and nurse 2 ties for best. One more and every cheapest repair uses them. It fails in two cases: the gap is more than the price itself, or some other change to nurse 2's day is cheaper.
+
+**If several prices move together, ask.** Subtracting can be wrong here, because the cheapest plans change as the prices do.
+
+```js
+import { prefer } from "./prefer.mjs";
+
+const change = { days: [[2, 9], [2, 10], [2, 11]], step: -1, most: 3 };
+const result = prefer(roster, { take: [2, 9, 0] }, change);
+checkPrefer(roster, { take: [2, 9, 0] }, change, result);
+```
+
+The listed days get cheaper (`-1`) or dearer (`1`) together, one unit a step, for at most `most` steps. No price falls below 0. Prices are whole numbers, so multiply them all by 12 first if you care about halves, thirds and quarters.
+
+| Field | Meaning |
+| --- | --- |
+| `best` | The first step at which some cheapest repair makes your choice. `null` if none does. |
+| `needed` | The first step at which every cheapest repair does. `null` if none does. |
+
+A choice no legal repair allows comes back as `impossible`, whatever the prices. Add `keep` to the question for days people have refused. `checkPrefer` confirms both steps and rules out every smaller one without the solver. It throws `unproved` when the evidence falls short. Going past `needed` can undo it, because another plan may gain more from the same change. Ask again at the prices you settle on.
 
 A rule that isn't in the table isn't checked. Add it to your own check before you act on a plan.

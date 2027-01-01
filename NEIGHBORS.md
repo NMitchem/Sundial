@@ -168,6 +168,10 @@ infeasibility without her makes her necessary, provided her plan is feasible.
 Check every smaller edit before claiming the minimum. A solver's tie-breaking
 rule alone cannot establish necessity.
 
+We ran this on [published hospital rosters](sdk/bench/roster/README.md#result-january-1-2027-1).
+For one person's price on one day, the gap between two plans is the answer. When
+several prices move together, it often isn't.
+
 ### What should the verifier check?
 
 - In [certified allocation](https://github.com/MadBezoui/certified-rmp-allocation),
